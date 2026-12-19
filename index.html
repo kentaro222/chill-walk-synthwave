@@ -1,25 +1,12 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="ja">
-<head>
-    <meta charset="UTF-8">
-
-    <meta
-        name="viewport"
-        content="width=device-width, initial-scale=1.0"
-    >
-
-    <title>CHILL WALK - Synthwave</title>
-
-    <link rel="manifest" href="./manifest.json">
-
-    <meta name="theme-color" content="#020010">
-
-    <link
-        rel="apple-touch-icon"
-        href="./icon-192.png"
-    >
-
-    <style>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>CHILL WALK — Synthwave</title>
+<meta name="theme-color" content="#10082a">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icon-192.png">
+<style>
         @font-face {
             font-family: "Chill Digital";
             src: url("data:font/woff;base64,d09GRgABAAAAAARQAAoAAAAACLQAAQAAAAAAAAAAAAAAAAAAAAAAAAAAAABPUy8yAAABZAAAAC4AAABgRQBFE2NtYXAAAAG0AAAANQAAAEQATADFZ2x5ZgAAAggAAAEyAAAEdIssrzJoZWFkAAAA9AAAADYAAAA2L3FC4GhoZWEAAAEsAAAAIAAAACQGGgJxaG10eAAAAZQAAAAfAAAAIgwcAYZsb2NhAAAB7AAAABwAAAAcBYUGi21heHAAAAFMAAAAGAAAACAAFQAsbmFtZQAAAzwAAADKAAABsKc567Nwb3N0AAAECAAAAEUAAACC6EOkrgABAAAAAQAAVyjll18PPPUAAwPoAAAAAObjekAAAAAA5uOEUAA8ACMCWANNAAAAAwACAAAAAAAAeJxjYGRgYG75P4eBgWkKgw2DDVMEA1AEBbAAAF/uA5F4nGNgZGBg4GXQYmBnAAEmBjQAAAZ7AEJ4nGNgZiplnMDAysDCQBgwInPsgQBIKTBYMbf8n8PAwNzCkIKmXoGBAQDcNgWZAAB4nGOawsDABMSMLAxRQNqGiYPBhiEPiG1gNABRAgSsAHicY2BgYGJgYGAGYhEgyQimWRgMgDQHEILkFBgsGaz+/wezDECs/w//X/5/AqwWDADXTwsLAAAAAAAAAAAAABIAUwBtAKYA4AENAUYBiAGsAfcCOnicjVNNSgMxGH1JHEdwVYYyK8FSpHExIErJpoteQMhSitiNuCwewUt4AZdexAt4kC5cdTGY+SbYL/ZzTGCSl48h773vBxorbPGuX2BQAm5+MzbhW3nvt96rpffAMRaY6jtziwKnGKHGGaZA5SZ1OVFuPivHFe0FRWYssmnUQ9O0b+rV9qt9ihEXA+a8CddPu7N21z7T4UJkQUgt6YDWJ1gHBSNSAM6pr+JD6oO/gfDnoepEc6/WEK4JJ2oTpdcRc7UuhR3jJoeRY5kxvQ1yHgWX+8x0nKiYowuWqUfm46ceMWv7lOfkj+dMcuN+M+V5Gewzzmki5zBzh9VXBrtlGkyo4ZppELr8oKeFFg6zJHm5zJsaoRvF2ZG68q8ZInsZk1z8U9u+nvdZFbZinb8BZrQJ2AAAeJyNjT0KwkAQhb+YqIg/lVpYbSligjmBhVaWFpZCihAXFgPRgCfwCB7E83gKT+CoU6iIOMsO33vzdhZoccLjXh7tR79XhbqoJ/v06SoH9BgpV2kyVa5JYiFJL2iIM2CtXKHDQdlnzFE5kC1n5arsvyjXGHKdbaxzZm4zu0/cMs1KlxQPT61QvTB+Sxq1V2mxs/nWxNHk2ytmbLA4OYa5UCZ3TyJ6SSqqFEp4zb2nwo9cSPxjp/lIr0QV7GSes5VpTMTk379utKVMPQAAeJxjYGLAD3iBmJlBlpGJkZmRhZGVkY2RnZGDkZORi5GbLSUzPbPEAEIZQigjCGUMoUwglCmEMoNQ5hDKAkJZAgBOlxduAAAA") format("woff");
@@ -27,1635 +14,237 @@
             font-style: normal;
             font-display: swap;
         }
-
-        * {
-            box-sizing: border-box;
-        }
-
-        html,
-        body {
-            margin: 0;
-            width: 100%;
-            min-height: 100%;
-            background: #020010;
-        }
-
-        body {
-            display: flex;
-            justify-content: center;
-            align-items: center;
-
-            width: 100vw;
-
-            min-height: 100vh;
-            min-height: 100dvh;
-
-            color: #fff;
-
-            font-family:
-                "Courier New",
-                monospace;
-
-            overflow: hidden;
-        }
-
-        #game-wrapper {
-            position: relative;
-
-            display: flex;
-            justify-content: center;
-            align-items: center;
-
-            max-width: 100vw;
-            max-height: 100dvh;
-        }
-
-        canvas {
-            display: block;
-
-            max-width: 100vw;
-            max-height: 100dvh;
-
-            image-rendering: pixelated;
-            image-rendering: crisp-edges;
-
-            border: 1px solid #1a1a1a;
-
-            box-shadow:
-                0 0 40px
-                rgba(255, 0, 255, 0.1);
-        }
-
-
-        /* =========================
-           時計
-           ========================= */
-
-        #clock-display {
-    position: absolute;
-
-    top: 6px;
-    right: 12px;
-
-    font-size: var(--clock-size, 72px);
-    font-family: "Chill Digital", monospace;
-    font-weight: 400;
-    color: #fff;
-
-    text-shadow:
-        0 0 15px #ff00ff,
-        0 0 30px #00ffff;
-
-    pointer-events: none;
-    letter-spacing: 2px;
-
-    z-index: 100;
-
-    text-align: right;
-    white-space: nowrap;
-}
-
-        /* =========================
-           Wake Lock
-           ========================= */
-
-        #wakelock-container {
-            position: absolute;
-            bottom: max(8px, env(safe-area-inset-bottom));
-            right: max(20px, env(safe-area-inset-right));
-            width: 22px;
-            height: 22px;
-            padding: 0;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            background: rgba(0, 0, 0, 0.25);
-            border: 1px solid rgba(255, 255, 255, 0.12);
-            border-radius: 50%;
-            cursor: pointer;
-            box-shadow: none;
-            transition: background 0.3s, opacity 0.3s;
-            z-index: 200;
-            -webkit-tap-highlight-color: transparent;
-        }
-
-        @media (hover: hover) and (pointer: fine) {
-            #wakelock-container:hover {
-                background: rgba(255, 255, 255, 0.08);
-            }
-        }
-
-        #wakelock-container:focus-visible {
-            outline: 2px solid rgba(255, 255, 255, 0.8);
-            outline-offset: 2px;
-        }
-
-        #wakelock-container:disabled {
-            cursor: default;
-            opacity: 0.3;
-        }
-
-        #wakelock-status-light {
-            width: 4px;
-            height: 4px;
-            border-radius: 50%;
-            background-color: #9b5555;
-            box-shadow: none;
-        }
-
-        #wakelock-container.active #wakelock-status-light {
-            background-color: #6b9b75;
-        }
-
-
-        @media (prefers-reduced-motion: reduce) {
-
-            #wakelock-container {
-                transition: none;
-            }
-        }
-
-    </style>
-</head>
-
-
-<body>
-
-    <div id="game-wrapper">
-
-        <div
-            id="clock-display"
-            aria-live="off"
-        >
-            00:00
-        </div>
-
-
-        <button
-            id="wakelock-container"
-            type="button"
-            aria-label="画面の自動消灯を防止"
-            aria-pressed="false"
-            title="画面の自動消灯を防止"
-        >
-            <span
-                id="wakelock-status-light"
-                aria-hidden="true"
-            ></span>
-        </button>
-
-
-        <canvas
-            id="gameCanvas"
-            width="640"
-            height="360"
-            aria-label="Synthwave walking scene"
-        ></canvas>
-
-    </div>
-
-
+*{box-sizing:border-box}
+body{background:#10082a;color:white;margin:0;font:15px system-ui;overflow:hidden}
+#view,canvas{position:fixed;inset:0;width:100%;height:100%;image-rendering:pixelated;touch-action:manipulation}
+#view{border:none;padding:0;background:none;color:inherit;cursor:pointer}
+#time{position:absolute;top:max(5%,env(safe-area-inset-top));right:5%;font:clamp(30px,10vw,19vh) 'Chill Digital',monospace;letter-spacing:.03em;text-shadow:0 2px 5px #280836,0 0 22px #ff59ca80;line-height:1}
+#time.big{right:50%;transform:translateX(50%);font-size:min(23vw,26vh)}
+#time.small{font-size:min(7vw,11vh)}
+@media(orientation:portrait){#time{top:12%;right:50%;transform:translateX(50%);font-size:22vw}#time.small{font-size:13vw}#time.big{font-size:29vw}}
+dialog{width:min(94%,430px);max-height:88dvh;background:#100d28f5;border:1px solid #8074ab69;color:white;border-radius:22px;padding:18px 22px;box-shadow:0 10px 55px #060118aa}
+dialog::backdrop{background:#10082238}
+header,label{display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:54px}
+header{color:#ff9cd7;letter-spacing:.2em;font:bold 17px monospace}
+label{border-top:1px solid #ffffff16}
+select,dialog button{color:white;background:#292342;border:0;font:inherit;border-radius:10px;padding:10px;min-height:42px}
+input{width:22px;height:22px;accent-color:#fe58ad}
+small{color:#88e8ed}
+</style>
+<button id="view" aria-label="風景をタップして設定を開く"><canvas></canvas><time id="time"></time></button>
+<dialog id="panel">
+<header>CHILL WALK <button id="closePanel" aria-label="閉じる">✕</button></header>
+<label>旅先<select id="world"><option>自動で旅する</option><option>ネオン平原</option><option>海岸</option><option>夜景都市</option></select></label>
+<label>空<select id="sky"><option>現実の時刻</option><option>永遠の夕暮れ</option><option>真夜中</option><option>ドリーム</option></select></label>
+<label>時計<select id="clock"><option>標準</option><option>大きく</option><option>小さく</option><option>非表示</option></select></label>
+<label>描画<select id="rate"><option>標準 30 fps</option><option>省電力 15 fps</option><option>超省電力 10 fps</option><option>夜間 5 fps</option><option>静止</option><option>滑らか 60 fps</option></select></label>
+<label>時計の位置を少しずらす<input type="checkbox" id="shift"></label>
+<label>自動消灯を防ぐ<input type="checkbox" id="awake"></label>
+<small id="statusText"></small>
+<button id="full" style="width:100%;margin-top:10px">全画面を切り替え</button>
+</dialog>
 <script>
-
-    /* ========================================
-       Service Worker
-       ======================================== */
-
-    if ("serviceWorker" in navigator) {
-
-        window.addEventListener(
-            "load",
-            () => {
-
-                navigator
-                    .serviceWorker
-                    .register("./sw.js")
-
-                    .then(
-                        reg =>
-                            console.log(
-                                "SW registered!",
-                                reg
-                            )
-                    )
-
-                    .catch(
-                        err =>
-                            console.error(
-                                "SW registration failed",
-                                err
-                            )
-                    );
-            }
-        );
-    }
-
-
-
-    /* ========================================
-       DOM
-       ======================================== */
-
-    const canvas =
-        document.getElementById(
-            "gameCanvas"
-        );
-
-    const ctx =
-        canvas.getContext("2d");
-
-    const clockDisplay =
-        document.getElementById(
-            "clock-display"
-        );
-
-    const wlContainer =
-        document.getElementById(
-            "wakelock-container"
-        );
-
-
-
-    /* ========================================
-       基本設定
-       ======================================== */
-
-    const INTERNAL_W = 640;
-    const INTERNAL_H = 360;
-
-    const GROUND_Y = 280;
-
-    /*
-     * 元画像48x48を
-     * 等倍表示。
-     */
-    const SPRITE_FRAME_SIZE = 48;
-    const PLAYER_SIZE = 48;
-
-    const WALK_FRAME_INTERVAL = 0.7;
-    const SCROLL_SPEED = 12 / WALK_FRAME_INTERVAL;
-    const WALK_SPEED = 1.5;
-
-
-    /*
-     * 120Hzスマホ等でも
-     * 描画は最大60fps。
-     */
-    const TARGET_FPS = 60;
-
-    const FRAME_INTERVAL =
-        1000 / TARGET_FPS;
-
-
-
-    /* ========================================
-       星
-       ======================================== */
-
-    const stars =
-        Array.from(
-            { length: 30 },
-            () => ({
-
-                x:
-                    Math.random()
-                    * INTERNAL_W,
-
-                y:
-                    Math.random()
-                    * GROUND_Y,
-
-                size: 1,
-
-                /*
-                 * 遠い星はほぼ静止させる（px / 秒）。
-                 */
-                speed:
-                    Math.random()
-                    * 0.06 + 0.03
-
-            })
-        );
-
-
-
-    /* ========================================
-       太陽
-       ======================================== */
-
-    const SUN_SIZE = 180;
-
-    const SUN_Y =
-        GROUND_Y - 30;
-
-
-
-    /* ========================================
-       アニメーション状態
-       ======================================== */
-
-    let hueOffset = 280;
-
-    let scrollX = 0;
-
-    let lastRenderTime =
-        performance.now();
-
-    /* 実経過時間の計測は、描画間隔調整用の時刻と分ける。 */
-    let lastUpdateTime = lastRenderTime;
-
-    let animationTime = 0;
-
-    /* 非表示中は進めず、復帰時から経過時間を計り直す。 */
-    function resetAnimationTiming() {
-        lastUpdateTime = performance.now();
-        lastRenderTime = lastUpdateTime;
-    }
-
-    document.addEventListener("visibilitychange", () => {
-        if (document.visibilityState === "visible") {
-            resetAnimationTiming();
-            updateClock(new Date());
-        }
-    });
-
-    window.addEventListener("pageshow", resetAnimationTiming);
-
-    let lastClockMinute = -1;
-
-
-
-    /* ========================================
-       キャラクター画像
-       ======================================== */
-
-    const spriteSheet =
-        new Image();
-
-    spriteSheet.src =
-        "./mascot48.png";
-
-    let imageLoaded = false;
-
-
-    spriteSheet.onload =
-        () => {
-
-            imageLoaded = true;
-
-        };
-
-
-    spriteSheet.onerror =
-        err => {
-
-            console.error(
-                "Sprite load failed",
-                err
-            );
-
-        };
-
-
-
-    /* ========================================
-       Wake Lock
-       ======================================== */
-
-    let wakeLock = null;
-
-    /*
-     * ユーザーがONを希望しているか。
-     *
-     * 実際のWake Lock状態とは
-     * 別に保持する。
-     */
-    let wakeLockWanted = false;
-
-
-
-    function updateWLUI(active) {
-
-        wlContainer
-            .classList
-            .toggle(
-                "active",
-                active
-            );
-
-
-        wlContainer.setAttribute(
-            "aria-pressed",
-            String(wakeLockWanted)
-        );
-
-
-        if (wakeLockWanted) {
-
-            wlContainer.title =
-                active
-                    ? "画面の自動消灯防止: ON"
-                    : "画面の自動消灯防止: 再取得待ち";
-
-        } else {
-
-            wlContainer.title =
-                "画面の自動消灯防止: OFF";
-
-        }
-    }
-
-
-
-    async function acquireWakeLock() {
-
-        /*
-         * ON希望でなければ取得しない。
-         */
-        if (!wakeLockWanted) {
-            return;
-        }
-
-
-        /*
-         * 既に取得済みなら何もしない。
-         */
-        if (wakeLock) {
-            return;
-        }
-
-
-        /*
-         * バックグラウンド時は取得しない。
-         */
-        if (
-            document.visibilityState
-            !== "visible"
-        ) {
-            return;
-        }
-
-
-        try {
-
-            wakeLock =
-                await navigator
-                    .wakeLock
-                    .request("screen");
-
-
-            updateWLUI(true);
-
-
-            wakeLock.addEventListener(
-                "release",
-                () => {
-
-                    wakeLock = null;
-
-                    updateWLUI(false);
-
-                }
-            );
-
-
-        } catch (err) {
-
-            wakeLock = null;
-
-            updateWLUI(false);
-
-            console.error(
-                "Wake Lock request failed",
-                err
-            );
-        }
-    }
-
-
-
-    if ("wakeLock" in navigator) {
-
-        wlContainer.addEventListener(
-            "click",
-            async () => {
-
-                wakeLockWanted =
-                    !wakeLockWanted;
-
-
-                /*
-                 * ON
-                 */
-                if (wakeLockWanted) {
-
-                    await acquireWakeLock();
-
-                }
-
-                /*
-                 * OFF
-                 */
-                else {
-
-                    const currentLock =
-                        wakeLock;
-
-                    wakeLock = null;
-
-                    updateWLUI(false);
-
-
-                    if (currentLock) {
-
-                        try {
-
-                            await currentLock
-                                .release();
-
-                        } catch (err) {
-
-                            console.error(
-                                "Wake Lock release failed",
-                                err
-                            );
-                        }
-                    }
-                }
-            }
-        );
-
-
-        /*
-         * ホーム画面へ移動した後など、
-         * アプリへ戻ったら再取得。
-         */
-        document.addEventListener(
-            "visibilitychange",
-            () => {
-
-                if (
-                    document.visibilityState
-                    === "visible"
-                    &&
-                    wakeLockWanted
-                ) {
-
-                    acquireWakeLock();
-
-                }
-            }
-        );
-
-    } else {
-
-        wlContainer.disabled = true;
-
-        wlContainer.setAttribute(
-            "aria-label",
-            "このブラウザは画面の自動消灯防止に対応していません"
-        );
-
-        wlContainer.title =
-            "Wake Lock API 非対応";
-    }
-
-
-
-    /* ========================================
-       Canvas Resize
-       ======================================== */
-
-    function resize() {
-
-        /*
-         * スマートフォンでは
-         * window.innerHeightより
-         * visualViewportの方が
-         * 実際の表示領域を正確に取得できる。
-         */
-
-        const viewportWidth =
-            window.visualViewport
-                ?.width
-            ?? window.innerWidth;
-
-
-        const viewportHeight =
-            window.visualViewport
-                ?.height
-            ?? window.innerHeight;
-
-
-        /*
-         * 16:9を崩さず、
-         * 必ず画面内に収める。
-         */
-        const rawScale =
-            Math.min(
-
-                viewportWidth
-                / INTERNAL_W,
-
-                viewportHeight
-                / INTERNAL_H
-
-            );
-
-
-        // 小数倍率も使い、16:9のまま表示領域を最大限利用する。
-        const scale = rawScale;
-
-        /*
-         * 内部解像度は常に640x360。
-         */
-        canvas.width =
-            INTERNAL_W;
-
-        canvas.height =
-            INTERNAL_H;
-
-
-        /*
-         * CSS表示サイズだけ変更。
-         */
-        canvas.style.width =
-            `${Math.floor(
-                INTERNAL_W * scale
-            )}px`;
-
-
-        canvas.style.height =
-            `${Math.floor(
-                INTERNAL_H * scale
-            )}px`;
-
-
-        /* 時計も実際のシーン表示幅に比例させる。 */
-        document.getElementById("game-wrapper").style.setProperty(
-            "--clock-size",
-            `${Math.floor(INTERNAL_W * scale) * 72 / INTERNAL_W}px`
-        );
-
-        ctx.imageSmoothingEnabled =
-            false;
-    }
-
-
-
-    /*
-     * 通常のResize
-     */
-    window.addEventListener(
-        "resize",
-        resize
-    );
-
-
-
-    /*
-     * スマートフォンの
-     * アドレスバー表示状態などにも追従。
-     */
-    if (window.visualViewport) {
-
-        window.visualViewport
-            .addEventListener(
-                "resize",
-                resize
-            );
-    }
-
-
-
-    /*
-     * 縦横回転時。
-     *
-     * orientationchange直後は
-     * Viewportサイズがまだ確定していない
-     * ブラウザがあるため、
-     * 次フレームで再計算する。
-     */
-    window.addEventListener(
-        "orientationchange",
-        () => {
-
-            requestAnimationFrame(
-                () => {
-
-                    resize();
-
-                    /*
-                     * さらに次のフレームでも
-                     * 念のため再計算。
-                     */
-                    requestAnimationFrame(
-                        resize
-                    );
-                }
-            );
-        }
-    );
-
-
-
-    /*
-     * 初回描画。
-     */
-    resize();
-
-
-
-    /*
-     * PWA起動直後など、
-     * Viewport確定後にも再計算。
-     */
-    window.addEventListener(
-        "load",
-        () => {
-
-            resize();
-
-            requestAnimationFrame(
-                resize
-            );
-
-        }
-    );
-
-
-
-    /* ========================================
-       時計
-       ======================================== */
-
-    function updateClock(now) {
-        const minute = now.getHours() * 60 + now.getMinutes();
-
-        if (minute === lastClockMinute) {
-            return;
-        }
-
-        lastClockMinute = minute;
-        clockDisplay.textContent = now.toTimeString().slice(0, 5);
-    }
-
-
-
-    /* ========================================
-       空
-       ======================================== */
-
-    function drawSky(
-        lightnessBase
-    ) {
-
-        const darkL = 15;
-
-        const brightL = 70;
-
-
-        const l =
-            darkL
-            +
-            (
-                brightL
-                - darkL
-            )
-            * lightnessBase;
-
-
-        const s =
-            70
-            +
-            25
-            * lightnessBase;
-
-
-        const skyGrad =
-            ctx.createLinearGradient(
-                0,
-                0,
-                0,
-                GROUND_Y
-            );
-
-
-        skyGrad.addColorStop(
-            0,
-
-            `hsl(
-                ${(hueOffset + 180) % 360},
-                ${s}%,
-                ${l * 0.8}%
-            )`
-        );
-
-
-        skyGrad.addColorStop(
-            1,
-
-            `hsl(
-                ${(hueOffset + 30) % 360},
-                ${s}%,
-                ${l}%
-            )`
-        );
-
-
-        ctx.fillStyle =
-            skyGrad;
-
-
-        ctx.fillRect(
-            0,
-            0,
-            INTERNAL_W,
-            GROUND_Y
-        );
-
-
-        return skyGrad;
-    }
-
-
-
-    /* ========================================
-       星
-       ======================================== */
-
-    function drawStars(
-        dt,
-        lightnessBase
-    ) {
-
-        ctx.save();
-
-
-        ctx.fillStyle =
-            "#fff";
-
-
-        /*
-         * 背景が明るいほど
-         * 星を薄くする。
-         *
-         * 実時間の昼夜判定ではなく、
-         * 背景色の明るさとの連動。
-         */
-        ctx.globalAlpha =
-            1
-            -
-            lightnessBase
-            * 0.8;
-
-
-        stars.forEach(
-            star => {
-
-                star.x -=
-                    star.speed
-                    * dt;
-
-
-                if (
-                    star.x
-                    < -star.size
-                ) {
-
-                    star.x =
-                        INTERNAL_W;
-
-                    star.y =
-                        Math.random()
-                        * GROUND_Y;
-
-                }
-
-
-                ctx.fillRect(
-
-                    Math.floor(star.x),
-
-                    Math.floor(star.y),
-
-                    star.size,
-
-                    star.size
-
-                );
-            }
-        );
-
-
-        ctx.restore();
-    }
-
-
-
-    /* ========================================
-       太陽
-       ======================================== */
-
-    function drawSun(
-        skyGrad
-    ) {
-
-        const sunGrad =
-            ctx.createLinearGradient(
-
-                0,
-
-                SUN_Y
-                - SUN_SIZE / 2,
-
-                0,
-
-                SUN_Y
-                + SUN_SIZE / 2
-
-            );
-
-
-        sunGrad.addColorStop(
-
-            0,
-
-            `hsl(
-                ${(hueOffset + 60) % 360},
-                100%,
-                80%
-            )`
-
-        );
-
-
-        sunGrad.addColorStop(
-
-            1,
-
-            `hsl(
-                ${(hueOffset + 10) % 360},
-                100%,
-                50%
-            )`
-
-        );
-
-
-
-        /*
-         * 太陽本体
-         */
-        ctx.save();
-
-
-        ctx.fillStyle =
-            sunGrad;
-
-
-        ctx.shadowColor =
-            `hsl(
-                ${(hueOffset + 30) % 360},
-                100%,
-                70%
-            )`;
-
-
-        ctx.shadowBlur = 10;
-
-
-        ctx.beginPath();
-
-
-        ctx.arc(
-
-            INTERNAL_W / 2,
-
-            SUN_Y,
-
-            SUN_SIZE / 2,
-
-            0,
-
-            Math.PI * 2
-
-        );
-
-
-        ctx.fill();
-
-
-        ctx.restore();
-
-
-
-        /*
-         * Synthwave風の横縞。
-         *
-         * 太陽の円内部だけに描画。
-         */
-        ctx.save();
-
-
-        ctx.beginPath();
-
-
-        ctx.arc(
-
-            INTERNAL_W / 2,
-
-            SUN_Y,
-
-            SUN_SIZE / 2,
-
-            0,
-
-            Math.PI * 2
-
-        );
-
-
-        ctx.clip();
-
-
-        ctx.fillStyle =
-            skyGrad;
-
-
-        const borderCount = 4;
-
-        const borderSpacing = 15;
-
-        const firstBorderY =
-            GROUND_Y - 8;
-
-
-        for (
-            let i = 0;
-            i < borderCount;
-            i++
-        ) {
-
-            const borderY =
-                firstBorderY
-                -
-                i
-                * borderSpacing;
-
-
-            /*
-             * 下側ほど太い。
-             */
-            const borderHeight =
-                7 - i;
-
-
-            ctx.fillRect(
-
-                INTERNAL_W / 2
-                - SUN_SIZE / 2,
-
-                borderY,
-
-                SUN_SIZE,
-
-                borderHeight
-
-            );
-        }
-
-
-        ctx.restore();
-    }
-
-
-
-    /* ========================================
-       山
-       ======================================== */
-
-    function drawMountains() {
-
-        ctx.fillStyle =
-            `hsl(
-                ${(hueOffset + 20) % 360},
-                50%,
-                8%
-            )`;
-
-
-        const mountainWidth =
-            300;
-
-        const mountainCount =
-            6;
-
-        const loopWidth =
-            mountainWidth
-            * mountainCount;
-
-
-        for (
-            let i = 0;
-            i < mountainCount;
-            i++
-        ) {
-
-            const baseX =
-                i
-                * mountainWidth
-                - 150;
-
-
-            const mx =
-                (
-                    (
-                        baseX
-                        -
-                        scrollX
-                        * 0.1
-                        +
-                        150
-                    )
-                    % loopWidth
-                    +
-                    loopWidth
-                )
-                % loopWidth
-                - 150;
-
-
-            /*
-             * 現在位置と
-             * 1周期前を描いて
-             * 継ぎ目を隠す。
-             */
-            for (
-                const x
-                of [
-                    mx,
-                    mx - loopWidth
-                ]
-            ) {
-
-                ctx.beginPath();
-
-
-                ctx.moveTo(
-                    x,
-                    GROUND_Y
-                );
-
-
-                ctx.lineTo(
-
-                    x
-                    +
-                    mountainWidth / 2,
-
-                    GROUND_Y - 70
-
-                );
-
-
-                ctx.lineTo(
-
-                    x
-                    +
-                    mountainWidth,
-
-                    GROUND_Y
-
-                );
-
-
-                ctx.fill();
-            }
-        }
-    }
-
-
-
-    /* ========================================
-       地面 + Grid
-       ======================================== */
-
-    function drawGroundAndGrid() {
-
-        /*
-         * 地面
-         */
-        ctx.fillStyle =
-            "#000";
-
-
-        ctx.fillRect(
-
-            0,
-
-            GROUND_Y,
-
-            INTERNAL_W,
-
-            INTERNAL_H
-            - GROUND_Y
-
-        );
-
-
-        /*
-         * Grid
-         */
-        ctx.strokeStyle =
-            `hsl(
-                ${hueOffset},
-                100%,
-                50%
-            )`;
-
-
-        ctx.lineWidth = 1;
-
-
-
-        /*
-         * 水平線
-         */
-        for (
-            let i = 1;
-            i <= 10;
-            i++
-        ) {
-
-            const y =
-                GROUND_Y
-                +
-                Math.pow(
-                    i / 10,
-                    2
-                )
-                *
-                (
-                    INTERNAL_H
-                    -
-                    GROUND_Y
-                );
-
-
-            ctx.globalAlpha =
-                i / 10;
-
-
-            ctx.beginPath();
-
-
-            ctx.moveTo(
-                0,
-                y
-            );
-
-
-            ctx.lineTo(
-                INTERNAL_W,
-                y
-            );
-
-
-            ctx.stroke();
-        }
-
-
-
-        /*
-         * 縦方向Grid
-         */
-        const gridSpeed =
-            (
-                scrollX
-                * 2.5
-            )
-            % 60;
-
-
-        for (
-            let x = -100;
-            x < INTERNAL_W + 100;
-            x += 60
-        ) {
-
-            const curX =
-                x
-                -
-                gridSpeed;
-
-
-            ctx.globalAlpha =
-                0.2;
-
-
-            ctx.beginPath();
-
-
-            ctx.moveTo(
-
-                INTERNAL_W / 2
-                +
-                (
-                    curX
-                    -
-                    INTERNAL_W / 2
-                )
-                * 0.2,
-
-                GROUND_Y
-
-            );
-
-
-            ctx.lineTo(
-
-                curX,
-
-                INTERNAL_H
-
-            );
-
-
-            ctx.stroke();
-        }
-
-
-        ctx.globalAlpha = 1;
-    }
-
-
-
-    /* ========================================
-       キャラクター
-       ======================================== */
-
-    function drawPlayer() {
-
-        if (!imageLoaded) {
-            return;
-        }
-
-
-        /*
-         * 2コマ歩行。
-         *
-         * キャラクター自体は
-         * 移動させない。
-         */
-        const sx =
-            Math.floor(
-                animationTime
-                / WALK_FRAME_INTERVAL
-            )
-            % 2
-
-                ? SPRITE_FRAME_SIZE
-
-                : 0;
-
-
-        /*
-         * 48x48固定。
-         *
-         * 48x48 → 等倍表示を維持。
-         */
-        const playerGroundOverlap =
-            32;
-
-
-        const playerX =
-            76;
-
-
-        const playerY =
-            GROUND_Y
-            -
-            PLAYER_SIZE
-            +
-            playerGroundOverlap;
-
-
-        ctx.save();
-
-
-        /*
-         * 左向きの元画像を左右反転し、右向きに歩かせる。
-         */
-        ctx.translate(
-
-            Math.floor(
-                playerX
-                +
-                PLAYER_SIZE
-            ),
-
-            Math.floor(
-                playerY
-            )
-
-        );
-
-
-        ctx.scale(
-            -1,
-            1
-        );
-
-
-        ctx.drawImage(
-
-            spriteSheet,
-
-            /*
-             * Sprite切り出し
-             */
-            sx,
-            0,
-            SPRITE_FRAME_SIZE,
-            SPRITE_FRAME_SIZE,
-
-            /*
-             * 描画
-             */
-            0,
-            0,
-            PLAYER_SIZE,
-            PLAYER_SIZE
-
-        );
-
-
-        ctx.restore();
-    }
-
-
-
-    /* ========================================
-       Main Loop
-       ======================================== */
-
-    function draw(time) {
-
-        requestAnimationFrame(
-            draw
-        );
-
-
-        if (document.visibilityState !== "visible") {
-            return;
-        }
-
-        const elapsed =
-            time
-            -
-            lastRenderTime;
-
-
-        /*
-         * 最大60fps
-         */
-        if (
-            elapsed
-            < FRAME_INTERVAL
-        ) {
-            return;
-        }
-
-
-        /*
-         * 前回の更新からの実経過時間（秒）。
-         * 描画間隔調整の余りを重複して移動量に加えない。
-         */
-        const dt = Math.max(0, (time - lastUpdateTime) / 1000);
-        lastUpdateTime = time;
-
-        lastRenderTime =
-            time
-            -
-            (
-                elapsed
-                % FRAME_INTERVAL
-            );
-
-
-        // 足の動きと背景の流れを一定の速度で進める。
-        animationTime += dt * WALK_SPEED;
-        scrollX += SCROLL_SPEED * dt * WALK_SPEED;
-
-
-        /*
-         * 色相変化。
-         */
-        hueOffset =
-            (
-                hueOffset
-                +
-                3
-                * dt
-            )
-            % 360;
-
-
-
-        /*
-         * 時計更新
-         */
-        updateClock(
-            new Date()
-        );
-
-
-
-        /*
-         * Canvasクリア
-         */
-        ctx.clearRect(
-
-            0,
-            0,
-
-            INTERNAL_W,
-            INTERNAL_H
-
-        );
-
-
-
-        /*
-         * 背景明度。
-         *
-         * 実際の昼夜時刻ではない。
-         *
-         * 10分で
-         * 明 → 暗 → 明
-         * を1周期。
-         */
-        const cycleTime =
-            Date.now()
-            / 600000;
-
-
-        const lightnessBase =
-            (
-                Math.sin(
-                    cycleTime
-                    *
-                    Math.PI
-                    *
-                    2
-                )
-                +
-                1
-            )
-            / 2;
-
-
-
-        /*
-         * 描画順
-         */
-        const skyGrad =
-            drawSky(
-                lightnessBase
-            );
-
-
-        drawStars(
-            dt,
-            lightnessBase
-        );
-
-
-        drawSun(
-            skyGrad
-        );
-
-
-        drawMountains();
-
-
-        drawGroundAndGrid();
-
-
-        drawPlayer();
-    }
-
-
-
-    /*
-     * Start
-     */
-    requestAnimationFrame(
-        draw
-    );
-
+'use strict';
+const $=id=>document.getElementById(id), canvas=document.querySelector('canvas'), ctx=canvas.getContext('2d',{alpha:false});
+const sprite=new Image(), time=$('time'),panel=$('panel'), tau=Math.PI*2;
+let W,H,Y,foot, bg=document.createElement('canvas'), cache='', g=ctx;
+const defaults={world:0,sky:0,clock:0,rate:matchMedia('(prefers-reduced-motion: reduce)').matches?4:0,shift:true,journey:0,walk:0,distance:0};
+let p={...defaults};
+try{Object.assign(p,JSON.parse(localStorage.getItem('chill2')))}catch{}
+function save(){try{localStorage.setItem('chill2',JSON.stringify(p))}catch{}}
+const rand=i=>{let x=Math.sin(i*132.41+14)*43758;return x-Math.floor(x)};
+const mix=(a,b,t)=>a+(b-a)*t,clamp=x=>Math.min(1,Math.max(0,x));
+function rect(x,y,w,h,c){g.fillStyle=c;g.fillRect(Math.round(x),Math.round(y),Math.round(w),Math.round(h))}
+function poly(points,c){g.beginPath();for(let [x,y] of points)g.lineTo(x,y);g.closePath();g.fillStyle=c;g.fill()}
+function grad(a,b,cols){let l=g.createLinearGradient(0,a,0,b);cols.forEach((c,i)=>l.addColorStop(i/(cols.length-1),c));return l}
+function glow(x,y,r,c){let l=g.createRadialGradient(x,y,0,x,y,r);l.addColorStop(0,c);l.addColorStop(1,c.slice(0,7)+'00');rect(x-r,y-r,2*r,2*r,l)}
+// 時刻ごとの空、地平線、光源
+const palettes=[
+[0,'090622','211056','56278b','a33ab1','83fbff','9959ff'],
+[5,'25104c','631b84','d153a7','ff936c','fff8c5','ff497b'],
+[8,'192763','477ecd','dc8bdd','ffb598','fffddf','ff5994'],
+[13,'102157','215fb2','41c9df','ff9bbd','fffccc','ff62c1'],
+[17,'160e47','622192','ee418e','ff9659','fffa98','ff185e'],
+[19,'100934','371177','ac238b','ff436d','ffcb77','ff207d'],
+[22,'090628','19135d','481d97','8930bc','6efaff','c538ff']];
+palettes.push([24,...palettes[0].slice(1)]);
+function colors(h){
+ let i=palettes.findIndex(row=>row[0]>h),a=palettes[i-1],b=palettes[i];
+ return a.slice(1).map((v,k)=>'#'+v.match(/../g).map((s,j)=>Math.round(mix(parseInt(s,16),parseInt(b[k+1].slice(j*2,j*2+2),16),(h-a[0])/(b[0]-a[0]))).toString(16).padStart(2,'0')).join(''))
+}
+function atmosphere(hour){
+ const key=hour.toFixed(3);
+ if(key===cache)return;
+ cache=key;g=bg.getContext('2d');
+ let c=colors(hour),x=W/2,r=Math.min(105,W*.29,H*.27),y=Y-r*.71;
+ rect(0,0,W,Y,grad(0,Y,c.slice(0,4)));
+ for(let i=0;i<W*Y/1100;i++){
+  let u=rand(i)*W,v=rand(i+500)*Y*.85;
+  rect(u,v,1,1,i%3?'#fff9':'#94ffffbb');
+  if(i%23===0){rect(u-2,v,5,1,'#fff8');rect(u,v-2,1,5,'#fff8');glow(u,v,7,'#ffcfff66')}
+ }
+ glow(x,y,r*1.85,c[5]+'94');
+ for(let i=0;i<36;i++)rect(rand(i+21)*W,Y-r*(.25+rand(i)*1.3),10+rand(i+19)*70,1,i%2?'#ffdaed30':'#51065625');
+ let sun=grad(y-r,y+r,[c[4],c[5]]);
+ for(let j=-Math.floor(r);j<r;j++){
+  let q=j/r;
+  if(q>-.38 && (j+Math.floor(r*1.38))%Math.ceil(r*.136)<(q+.43)*r*.076)continue;
+  let w=Math.sqrt(r*r-j*j);rect(x-w,y+j,2*w,1,sun)
+ }
+ rect(0,Y,W,H-Y,grad(Y,H,['#370d54','#120827','#06051b']));
+ for(let i=1;i<=15;i++)rect(0,Y+(i/15)**2*(H-Y),W,1,'#fc36b87a');
+ g=ctx
+}
+// 旅の距離に従い、遠景と近景を別々の速度で動かす
+function tiles(step,speed,fn){
+ const d=p.distance*speed, n=Math.floor(d/step);
+ for(let i=n-1;i<=n+W/step+1;i++)fn(Math.round(i*step-d),i)
+}
+function mountains(s,h,c,edge){
+ tiles(96,s,(x,i)=>{
+ const peak=k=>Y-edge*(16+rand(k)*h);
+ let a=peak(i),b=peak(i+1),m=Math.min(Y-5*edge,(a+b)/2+edge*22);
+ poly([[x,Y],[x,a],[x+20,a+10*edge],[x+29,a+7*edge],[x+50,m],[x+70,m-4*edge],[x+96,b],[x+96,Y]],c);
+ poly([[x,a],[x+20,a+10*edge],[x+29,a+7*edge],[x+50,m],[x+29,a+11*edge],[x+19,a+13*edge]],'#ff76ce42')
+ })
+}
+function city(scale){
+ tiles(26,.24,(x,i)=>{
+ let h=Math.round((22+rand(i+44)**2*98)*scale),y=Y-h;
+ rect(x,y,25,h,'#170e39');rect(x+1,y,1,h,'#bc45c5');rect(x+5,y-5,13,5,'#170e39');
+ if(h>48){rect(x+10,y-20,1,20,'#231041');rect(x+10,y-20,2,2,'#ff5793')}
+ for(let j=5;j<h;j+=5)for(let k=4;k<23;k+=5)if(rand(j*i+k+17*j)>.62)rect(x+k,y+j,2,2,k%2?'#4adbee':'#fe79ab')
+ })
+}
+function palm(x,h){
+ let y=Y-h,c='#0c0826';
+ poly([[x-5,Y],[x-2,y+h*.48],[x+9,y],[x+13,y],[x+4,y+h*.51],[x+5,Y]],c);
+ for(let dir of [-1,1])for(let n=0;n<3;n++){
+ let a=x+11,b=y;
+ for(let j=1;j<=13;j++){
+ let t=j/13,u=x+11+dir*(57-n*12)*t,v=y-(35+n*47)*t*(1-t)+(25-22*n)*t;
+ poly([[a,b],[u,v],[u-dir*4,v+3+11*Math.sin(t*3)],[a,b+3]],c);a=u;b=v
+ }
+ }
+}
+function scene(){
+ let area=p.world?p.world-1:p.journey/1200%3, part=area%1,f=clamp((part-.95)*20);
+ const weight=i=>Math.floor(area)===i?1-f:(Math.floor(area)+1)%3===i?f:0;
+ let coast=weight(1),urban=weight(2);
+ g.drawImage(bg,0,0);
+ mountains(.055,65,'#6b237e',1-.8*coast);
+ mountains(.13,55,'#311457',1-.93*coast);
+ if(urban)city(urban);
+ if(coast){
+ g.globalAlpha=coast;
+ rect(0,Y-31,W,31,grad(Y-31,Y,['#be3c9b','#391469']));
+ for(let i=0;i<80;i++)rect(W/2+(rand(i)-.5)*100, Y-30+rand(i+55)*28,rand(i+2)*25,1,'#ffbc8280');
+ tiles(275,.64,(x,i)=>palm(x+20,100+rand(i)*40));g.globalAlpha=1
+ }
+ rect(0,Y,W,2,'#ff68d6');
+ let pitch=70,depth=(foot-Y)/(H-Y);
+ for(let x=-(p.distance%pitch)-pitch*Math.ceil(W/pitch);x<W*2+pitch;x+=pitch){
+ let top=W/2+(x-W/2)*.35,end=top+(x-top)/depth;
+ poly([[top,Y],[top+.6,Y],[end+1.6,H],[end,H]],'#ce37e4bb')
+ }
+ rect(0,Y+6,W,1,'#45eaff');
+ tiles(135,.82,x=>{rect(x,Y-6,4,16,'#140721');rect(x,Y-5,4,3,'#81ffff')})
+}
+function pose(){
+ const t=p.walk%720;
+ if(t>=90&&t<100)return 2;
+ if(t>=220&&t<234)return 3;
+ if(t>=390&&t<419)return 4;
+ if(t>=600&&t<620)return 5;
+ return Math.floor(p.distance/12)%2
+}
+function traveler(){
+ let x=Math.round(W*(W<H?.3:.18)),frame=pose();
+ if(frame===3){
+ let t=(p.walk%720-222)/3;
+ if(t>0&&t<1){
+ let a=W*(.87-.55*t),b=Y*(.22+.28*t);
+ for(let i=0;i<40;i++){g.globalAlpha=(1-i/40)*Math.sin(t*Math.PI);rect(a+i,b-i*.45,2,1,'white')}
+ g.globalAlpha=1
+ }}
+ g.fillStyle='#050019ce';g.beginPath();g.ellipse(x,foot+1,17,3,0,0,tau);g.fill();
+ if(sprite.naturalWidth){
+ g.save();g.translate(x,foot);if(frame!==5)g.scale(-1,1);
+ g.drawImage(sprite,48*frame,0,48,48,-24,-48,48,48);g.restore()
+ }
+}
+let timer,raf,next=0,last=0,minute=-1;
+const fps=()=>[30,15,10,5,0,60][p.rate];
+function render(){
+ clearTimeout(timer);cancelAnimationFrame(raf);
+ if(document.hidden)return;
+ const now=new Date(),m=Math.floor(now.getTime()/60000);
+ if(m!==minute){
+ minute=m;time.textContent=now.toTimeString().slice(0,5);
+ time.className=['','big','small',''][p.clock];time.hidden=p.clock===3;
+ time.style.translate=p.shift?Math.round(6*Math.sin(m))+'px '+Math.round(5*Math.cos(m))+'px':'none';
+ save()
+ }
+ const rate=fps(),stamp=performance.now(),dt=last&&rate?Math.min(.5,(stamp-last)/1000):0;
+ last=stamp;
+ if(rate){
+ p.walk+=dt;
+ if(pose()<2){p.distance+=dt*12*1.5/.7;if(!p.world)p.journey+=dt}
+ }
+ let hour=[now.getHours()+now.getMinutes()/60,17,0,Math.floor(p.walk/3)*3/25%24][p.sky];
+ atmosphere(hour);scene();traveler();
+ if(rate===5){rect(0,0,W,H,'#06021c80');time.style.opacity='.55'}else time.style.opacity='1';
+ if(!rate){timer=setTimeout(render,60030-Date.now()%60000);return}
+ const period=1000/rate;
+ next=Math.abs(next-stamp)>18?stamp+period:next+period;
+ const delay=next-performance.now()-10;
+ if(rate===60)raf=requestAnimationFrame(render);
+ else timer=setTimeout(()=>raf=requestAnimationFrame(render),Math.max(0,delay))
+}
+function resize(){
+ let ratio=innerWidth/innerHeight;
+ H=canvas.height=bg.height=Math.round(Math.max(360,320/ratio));
+ W=canvas.width=bg.width=Math.round(H*ratio);
+ Y=Math.round(H*.765);foot=Y+Math.round((H-Y)*.43);
+ ctx.imageSmoothingEnabled=false;cache='';render()
+}
+sprite.onload=render;sprite.src='./mascot48.png';
+window.addEventListener('resize',resize);
+let hide;
+function arm(){
+ clearTimeout(hide);
+ hide=setTimeout(()=>{panel.close()},5000)
+}
+$('view').onclick=()=>{panel.showModal();arm()};
+$('closePanel').onclick=()=>panel.close();
+panel.onpointerdown=panel.onkeydown=panel.onscroll=arm;
+panel.onclick=e=>{const b=panel.getBoundingClientRect();if(e.target===panel && (e.clientX<b.left||e.clientX>b.right||e.clientY<b.top||e.clientY>b.bottom))panel.close()};
+for(const k of ['world','sky','clock','rate','shift']){
+ let el=$(k),attr=k==='shift'?'checked':'selectedIndex';el[attr]=p[k];
+ el.onchange=()=>{p[k]=el[attr];minute=-1;next=last=0;render();el.blur();arm()}
+}
+const awake=$('awake'),statusText=$('statusText');
+let lock,pending=false;
+async function syncLock(){
+ if(!navigator.wakeLock){awake.disabled=true;statusText.textContent='この環境では自動消灯の防止は使えません';return}
+ if(!awake.checked||document.hidden){
+ statusText.textContent='';const old=lock;lock=null;if(old)await old.release().catch(()=>{});return
+ }
+ if(lock||pending)return;
+ pending=true;
+ try{
+ const l=await navigator.wakeLock.request('screen');
+ if(!awake.checked||document.hidden){await l.release();return}
+ lock=l;statusText.textContent='自動消灯を防いでいます';
+ l.addEventListener('release',()=>{if(lock===l){lock=null;statusText.textContent='解除されました。再度オンにしてください';awake.checked=false}})
+ }catch{awake.checked=false;statusText.textContent='自動消灯を防止できませんでした'}finally{pending=false}
+}
+awake.onchange=syncLock;
+$('full').hidden=!document.fullscreenEnabled;
+$('full').onclick=()=>{panel.close();if(document.fullscreenElement)document.exitFullscreen();else document.documentElement.requestFullscreen()};
+document.onvisibilitychange=()=>{save();last=0;syncLock();render()};
+window.onpagehide=save;window.onpageshow=()=>{last=0;render()};
+resize();syncLock();
+if(location.protocol!=='file:'&&'serviceWorker' in navigator)navigator.serviceWorker.register('./sw.js').catch(console.warn)
 </script>
-
-</body>
 </html>
