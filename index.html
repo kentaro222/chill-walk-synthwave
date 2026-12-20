@@ -33,8 +33,8 @@ small{color:#88e8ed}
 </style>
 <button id="view" aria-label="風景をタップして設定を開く"><canvas></canvas><time id="time"></time></button>
 <dialog id="panel">
-<header>CHILL WALK 2.2 <button id="closePanel" aria-label="閉じる">✕</button></header>
-<label>旅先<select id="world"><option>自動で旅する</option><option>ネオン平原</option><option>海岸</option><option>夜景都市</option><option>雨の街</option><option>電子砂漠</option><option>宇宙道路</option></select></label>
+<header>CHILL WALK 2.2.1 <button id="closePanel" aria-label="閉じる">✕</button></header>
+<label>旅先<select id="world"><option>自動・ランダム（10分）</option><option>ネオン平原</option><option>海岸</option><option>夜景都市</option><option>雨の街</option><option>電子砂漠</option><option>宇宙道路</option></select></label>
 <label>空<select id="sky"><option>現実の時刻</option><option>永遠の夕暮れ</option><option>真夜中</option><option>ドリーム</option></select></label>
 <label>時計<select id="clock"><option>標準</option><option>大きく</option><option>小さく</option><option>非表示</option></select></label>
 <label>描画<select id="rate"><option>標準 30 fps</option><option>省電力 15 fps</option><option>超省電力 10 fps</option><option>夜間 5 fps</option><option>静止</option><option>滑らか 60 fps</option></select></label>
@@ -129,7 +129,43 @@ function palm(x,h){
  }
 }
 // 各エリアの最後の60秒は次の風景を重ねる
-function area(){return p.world?p.world-1:p.journey/1200%6}
+// 1周ごとに全6エリアをシャッフル。最後の30秒に備えて次の行き先も確定しておく。
+const stopMs=600000,fadeMs=30000;
+let route=[],elapsedMs=0,visibleFrom=null;
+function shuffled(...exclude){
+ const ids=[0,1,2,3,4,5],allowed=ids.filter(id=>!exclude.includes(id));
+ const first=allowed[Math.floor(Math.random()*allowed.length)];
+ ids.splice(ids.indexOf(first),1);
+ for(let i=ids.length-1;i>0;i--){
+  const j=Math.floor(Math.random()*(i+1));
+  [ids[i],ids[j]]=[ids[j],ids[i]]
+ }
+ return [first,...ids]
+}
+function startTrip(previous){
+ elapsedMs=0;
+ if(!p.world){
+  route=shuffled(previous,p.lastStart,p.lastArea);
+  p.lastStart=route[0]
+ }
+ p.lastArea=p.world?p.world-1:route[0];
+ save()
+}
+function tickTrip(now){
+ if(visibleFrom!==null&&!p.world){
+  elapsedMs+=Math.max(0,now-visibleFrom);
+  while(elapsedMs>=stopMs){
+   elapsedMs-=stopMs;
+   route.shift();
+   if(route.length===1)route.push(...shuffled(route[0]));
+   p.lastArea=route[0];save()
+  }
+ }
+ visibleFrom=document.hidden?null:now
+}
+function area(){return p.world?p.world-1:route[0]+elapsedMs/stopMs}
+startTrip(p.lastArea??(p.journey>0?Math.floor(p.journey/1200)%6:undefined));
+
 const between=(a,b)=>a+Math.random()*(b-a);
 const schedule=[
  ['stand',300,900,5,15,2],['sit',900,1800,20,60,4],['view',600,1500,10,30,5],
@@ -321,7 +357,8 @@ function landscape(id){
  if(id===locationId)traffic()
 }
 function scene(){
- const a=area(),id=Math.floor(a),f=clamp((a-id-.95)*20),other=(id+1)%6;
+ const id=Math.floor(area()),other=p.world?id:route[1];
+ const f=p.world||!fps()?0:clamp((elapsedMs-stopMs+fadeMs)/fadeMs);
  g.drawImage(bg,0,0);skies();
  if(f){
  // 完成した風景同士を合成し、重なる物体の透けを防ぐ
@@ -370,15 +407,15 @@ function render(){
  if(document.hidden)return;
  if(minute<0||!fps())updateTime();
  const rate=fps(),stamp=performance.now(),dt=last&&rate?Math.min(.5,(stamp-last)/1000):0;
- last=stamp;
+ last=stamp;tickTrip(stamp);
  if(rate){
  p.walk+=dt;updateEvents();
- if(pose()<2){p.distance+=dt*12*1.5/.7;if(!p.world)p.journey+=dt}
+ if(pose()<2){p.distance+=dt*12*1.5/.7;}
  }
  let hour=[realHour,17,0,Math.floor(p.walk/3)*3/25%24][p.sky];
  atmosphere(hour);scene();traveler();
  if(rate===5){rect(0,0,W,H,'#06021c80');time.style.opacity='.55'}else time.style.opacity='1';
- if(!rate)return
+ if(!rate){if(!p.world)timer=setTimeout(render,Math.ceil(stopMs-elapsedMs));return}
  const period=1000/rate;
  next=Math.abs(next-stamp)>18?stamp+period:next+period;
  const delay=next-performance.now()-10;
@@ -405,7 +442,7 @@ panel.onpointerdown=panel.onkeydown=panel.onscroll=arm;
 panel.onclick=e=>{const b=panel.getBoundingClientRect();if(e.target===panel && (e.clientX<b.left||e.clientX>b.right||e.clientY<b.top||e.clientY>b.bottom))panel.close()};
 for(const k of ['world','sky','clock','rate','shift']){
  let el=$(k),attr=k==='shift'?'checked':'selectedIndex';el[attr]=p[k];
- el.onchange=()=>{p[k]=el[attr];if(k==="world"){local=null;locationId=-1;until=0}minute=-1;next=last=0;render();el.blur();arm()}
+ el.onchange=()=>{const previous=Math.floor(area());p[k]=el[attr];if(k==="world"){startTrip(previous);visibleFrom=null;local=null;locationId=-1;until=0}minute=-1;next=last=0;render();el.blur();arm()}
 }
 const awake=$('awake'),statusText=$('statusText');
 let lock,pending=false;
@@ -426,8 +463,15 @@ async function syncLock(){
 awake.onchange=syncLock;
 $('full').hidden=!document.fullscreenEnabled;
 $('full').onclick=()=>{panel.close();if(document.fullscreenElement)document.exitFullscreen();else document.documentElement.requestFullscreen()};
-document.onvisibilitychange=()=>{save();last=0;minute=-1;syncLock();render()};
-window.onpagehide=save;window.onpageshow=()=>{minute=-1;last=0;render()};
+function suspendTrip(){
+ tickTrip(performance.now());visibleFrom=null;
+ clearTimeout(timer);clearTimeout(clockTimer);cancelAnimationFrame(raf);save()
+}
+document.onvisibilitychange=()=>{
+ last=0;minute=-1;syncLock();
+ if(document.hidden)suspendTrip();else render()
+};
+window.onpagehide=suspendTrip;window.onpageshow=()=>{minute=-1;last=0;render()};
 resize();syncLock();
 if(location.protocol!=='file:'&&'serviceWorker' in navigator)navigator.serviceWorker.register('./sw.js').catch(console.warn)
 </script>
