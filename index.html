@@ -7,18 +7,12 @@
 <link rel="manifest" href="manifest.json">
 <link rel="apple-touch-icon" href="icon-192.png">
 <style>
-        @font-face {
-            font-family: "Chill Digital";
-            src: url("data:font/woff;base64,d09GRgABAAAAAARQAAoAAAAACLQAAQAAAAAAAAAAAAAAAAAAAAAAAAAAAABPUy8yAAABZAAAAC4AAABgRQBFE2NtYXAAAAG0AAAANQAAAEQATADFZ2x5ZgAAAggAAAEyAAAEdIssrzJoZWFkAAAA9AAAADYAAAA2L3FC4GhoZWEAAAEsAAAAIAAAACQGGgJxaG10eAAAAZQAAAAfAAAAIgwcAYZsb2NhAAAB7AAAABwAAAAcBYUGi21heHAAAAFMAAAAGAAAACAAFQAsbmFtZQAAAzwAAADKAAABsKc567Nwb3N0AAAECAAAAEUAAACC6EOkrgABAAAAAQAAVyjll18PPPUAAwPoAAAAAObjekAAAAAA5uOEUAA8ACMCWANNAAAAAwACAAAAAAAAeJxjYGRgYG75P4eBgWkKgw2DDVMEA1AEBbAAAF/uA5F4nGNgZGBg4GXQYmBnAAEmBjQAAAZ7AEJ4nGNgZiplnMDAysDCQBgwInPsgQBIKTBYMbf8n8PAwNzCkIKmXoGBAQDcNgWZAAB4nGOawsDABMSMLAxRQNqGiYPBhiEPiG1gNABRAgSsAHicY2BgYGJgYGAGYhEgyQimWRgMgDQHEILkFBgsGaz+/wezDECs/w//X/5/AqwWDADXTwsLAAAAAAAAAAAAABIAUwBtAKYA4AENAUYBiAGsAfcCOnicjVNNSgMxGH1JHEdwVYYyK8FSpHExIErJpoteQMhSitiNuCwewUt4AZdexAt4kC5cdTGY+SbYL/ZzTGCSl48h773vBxorbPGuX2BQAm5+MzbhW3nvt96rpffAMRaY6jtziwKnGKHGGaZA5SZ1OVFuPivHFe0FRWYssmnUQ9O0b+rV9qt9ihEXA+a8CddPu7N21z7T4UJkQUgt6YDWJ1gHBSNSAM6pr+JD6oO/gfDnoepEc6/WEK4JJ2oTpdcRc7UuhR3jJoeRY5kxvQ1yHgWX+8x0nKiYowuWqUfm46ceMWv7lOfkj+dMcuN+M+V5Gewzzmki5zBzh9VXBrtlGkyo4ZppELr8oKeFFg6zJHm5zJsaoRvF2ZG68q8ZInsZk1z8U9u+nvdZFbZinb8BZrQJ2AAAeJyNjT0KwkAQhb+YqIg/lVpYbSligjmBhVaWFpZCihAXFgPRgCfwCB7E83gKT+CoU6iIOMsO33vzdhZoccLjXh7tR79XhbqoJ/v06SoH9BgpV2kyVa5JYiFJL2iIM2CtXKHDQdlnzFE5kC1n5arsvyjXGHKdbaxzZm4zu0/cMs1KlxQPT61QvTB+Sxq1V2mxs/nWxNHk2ytmbLA4OYa5UCZ3TyJ6SSqqFEp4zb2nwo9cSPxjp/lIr0QV7GSes5VpTMTk379utKVMPQAAeJxjYGLAD3iBmJlBlpGJkZmRhZGVkY2RnZGDkZORi5GbLSUzPbPEAEIZQigjCGUMoUwglCmEMoNQ5hDKAkJZAgBOlxduAAAA") format("woff");
-            font-weight: 400;
-            font-style: normal;
-            font-display: swap;
-        }
 *{box-sizing:border-box}
 body{background:#10082a;color:white;margin:0;font:15px system-ui;overflow:hidden}
 #view,canvas{position:fixed;inset:0;width:100%;height:100%;image-rendering:pixelated;touch-action:manipulation}
 #view{border:none;padding:0;background:none;color:inherit;cursor:pointer}
-#time{position:absolute;top:max(5%,env(safe-area-inset-top));right:5%;font:clamp(30px,10vw,19vh) 'Chill Digital',monospace;letter-spacing:.03em;text-shadow:0 2px 5px #280836,0 0 22px #ff59ca80;line-height:1}
+#time{position:absolute;top:max(5%,env(safe-area-inset-top));right:5%;font-size:clamp(30px,10vw,19vh);width:3.02em;height:1em}
+#time svg{display:block;width:100%;height:100%;filter:drop-shadow(0 2px 3px #280836) drop-shadow(0 0 11px #ff59ca80)}
 #time.big{right:50%;transform:translateX(50%);font-size:min(23vw,26vh)}
 #time.small{font-size:min(7vw,11vh)}
 @media(orientation:portrait){#time{top:12%;right:50%;transform:translateX(50%);font-size:22vw}#time.small{font-size:13vw}#time.big{font-size:29vw}}
@@ -33,12 +27,12 @@ small{color:#88e8ed}
 </style>
 <button id="view" aria-label="風景をタップして設定を開く"><canvas></canvas><time id="time"></time></button>
 <dialog id="panel">
-<header>CHILL WALK 2.3.0 <button id="closePanel" aria-label="閉じる">✕</button></header>
+<header>CHILL WALK 2.3.1 <button id="closePanel" aria-label="閉じる">✕</button></header>
 <label>旅先<select id="world"><option>自動・ランダム（10分）</option><option>ネオン平原</option><option>海岸</option><option>夜景都市</option><option>雨の街</option><option>電子砂漠</option><option>宇宙道路</option></select></label>
 <label>空<select id="sky"><option>現実の時刻</option><option>永遠の夕暮れ</option><option>真夜中</option><option>ドリーム</option></select></label>
 <label>時計<select id="clock"><option>標準</option><option>大きく</option><option>小さく</option><option>非表示</option></select></label>
 <label>描画<select id="rate"><option>標準 30 fps</option><option>省電力 15 fps</option><option>超省電力 10 fps</option><option>夜間 5 fps</option><option>静止</option><option>滑らか 60 fps</option></select></label>
-<label>時計の位置を少しずらす<input type="checkbox" id="shift"></label>
+<label>時計の位置を5分ごとにずらす<input type="checkbox" id="shift"></label>
 <label>自動消灯を防ぐ<input type="checkbox" id="awake"></label>
 <small id="statusText"></small>
 <button id="full" style="width:100%;margin-top:10px">全画面を切り替え</button>
@@ -487,6 +481,42 @@ function traveler(){
  g.drawImage(sprite,48*frame,0,48,48,-24,-48,48,48);g.restore()
  }
 }
+// 旧 Chill Digital の輪郭を維持。上・右上・右下・下・左下・左上・中央。
+const segments=[
+ 'M110 800 155 845H505L550 800L505 755H155Z',
+ 'M560 455 600 495V745L560 785L520 745V495Z',
+ 'M560 95 600 135V385L560 425L520 385V135Z',
+ 'M110 80 155 125H505L550 80L505 35H155Z',
+ 'M100 95 140 135V385L100 425L60 385V135Z',
+ 'M100 455 140 495V745L100 785L60 745V495Z',
+ 'M110 440 155 485H505L550 440L505 395H155Z'
+];
+const masks=[0x3f,0x06,0x5b,0x4f,0x66,0x6d,0x7d,0x07,0x7f,0x6f];
+const digitArt=masks.map(mask=>segments.map((d,i)=>
+ '<path opacity="'+(mask&(1<<i)?1:0.04)+'" d="'+d+'"/>').join(''));
+function clockSVG(label){
+ const digits=label.replace(':','');
+ const cells=[0,690,1670,2360].map((x,i)=>
+  '<g transform="translate('+x+' 0)">'+digitArt[digits[i]]+'</g>').join('');
+ return '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 3020 1000" fill="white" aria-hidden="true">'+
+ '<g transform="translate(0 940) scale(1 -1)">'+cells+
+ '<path d="M1470 240V320H1550V240ZM1470 560V640H1550V560Z"/></g></svg>'
+}
+// 5分ごとに1 CSS pxだけ動かす。24地点を一周しても位置が飛ばない。
+function clockOffset(m){
+ const step=Math.floor(m/5)%24,k=step%6;
+ const [x,y]=[[-3+k,-3],[3,-3+k],[3-k,3],[-3,3-k]][Math.floor(step/6)];
+ return x+'px '+y+'px'
+}
+function displayClock(label,m){
+ if(time.dateTime!==label){
+  time.dateTime=label;
+  time.innerHTML=clockSVG(label)
+ }
+ time.className=['','big','small',''][p.clock];time.hidden=p.clock===3;
+ time.style.translate=p.shift?clockOffset(m):'none';
+ $('view').ariaLabel=(time.hidden?'':label+'。')+'風景をタップして設定を開く'
+}
 let realHour=0;
 let timer,raf,next=0,last=0,minute=-1,clockTimer;
 function updateTime(){
@@ -494,9 +524,7 @@ function updateTime(){
  if(document.hidden)return;
  const now=new Date(),m=Math.floor(now.getTime()/60000);
  if(m!==minute){
- realHour=now.getHours()+now.getMinutes()/60;minute=m;time.textContent=now.toTimeString().slice(0,5);
- time.className=['','big','small',''][p.clock];time.hidden=p.clock===3;
- time.style.translate=p.shift?Math.round(6*Math.sin(m))+'px '+Math.round(5*Math.cos(m))+'px':'none';
+ realHour=now.getHours()+now.getMinutes()/60;minute=m;displayClock(now.toTimeString().slice(0,5),m);
  save()
  }
  clockTimer=setTimeout(()=>{if(!fps())render();else updateTime()},60030-Date.now()%60000)
