@@ -33,7 +33,7 @@ small{color:#88e8ed}
 </style>
 <button id="view" aria-label="風景をタップして設定を開く"><canvas></canvas><time id="time"></time></button>
 <dialog id="panel">
-<header>CHILL WALK 2.2.1 <button id="closePanel" aria-label="閉じる">✕</button></header>
+<header>CHILL WALK 2.3.0 <button id="closePanel" aria-label="閉じる">✕</button></header>
 <label>旅先<select id="world"><option>自動・ランダム（10分）</option><option>ネオン平原</option><option>海岸</option><option>夜景都市</option><option>雨の街</option><option>電子砂漠</option><option>宇宙道路</option></select></label>
 <label>空<select id="sky"><option>現実の時刻</option><option>永遠の夕暮れ</option><option>真夜中</option><option>ドリーム</option></select></label>
 <label>時計<select id="clock"><option>標準</option><option>大きく</option><option>小さく</option><option>非表示</option></select></label>
@@ -47,7 +47,7 @@ small{color:#88e8ed}
 'use strict';
 const $=id=>document.getElementById(id), canvas=document.querySelector('canvas'), ctx=canvas.getContext('2d',{alpha:false});
 const sprite=new Image(), time=$('time'),panel=$('panel'), tau=Math.PI*2;
-let W,H,Y,foot, bg=document.createElement('canvas'), cache='', g=ctx;
+let W,H,Y,foot, g=ctx;
 const defaults={world:0,sky:0,clock:0,rate:matchMedia('(prefers-reduced-motion: reduce)').matches?4:0,shift:true,journey:0,walk:0,distance:0};
 let p={...defaults};
 try{Object.assign(p,JSON.parse(localStorage.getItem('chill2')))}catch{}
@@ -73,28 +73,120 @@ function colors(h){
  let i=palettes.findIndex(row=>row[0]>h),a=palettes[i-1],b=palettes[i];
  return a.slice(1).map((v,k)=>'#'+v.match(/../g).map((s,j)=>Math.round(mix(parseInt(s,16),parseInt(b[k+1].slice(j*2,j*2+2),16),(h-a[0])/(b[0]-a[0]))).toString(16).padStart(2,'0')).join(''))
 }
-function atmosphere(hour){
- const key=hour.toFixed(3);
- if(key===cache)return;
- cache=key;g=bg.getContext('2d');
- let c=colors(hour),x=W/2,r=Math.min(105,W*.29,H*.27),y=Y-r*(.76+.39*Math.cos((hour-12)*tau/24));
- rect(0,0,W,Y,grad(0,Y,c.slice(0,4)));
- for(let i=0;i<W*Y/1100;i++){
-  let u=rand(i)*W,v=rand(i+500)*Y*.85;
+// 実時刻・固定時刻・ドリームに共通の仮想時刻。移動先の空も別に保持する。
+let hour=0;
+const backgrounds=new Map();
+function light(h){
+ const sun=clamp(h-4.5)*clamp(19.5-h);
+ const night=clamp((h-19.5)*2)*clamp(23-h);
+ return {sun,night,dark:1-sun-night}
+}
+function disc(x,y,r,fill){
+ g.fillStyle=fill;g.beginPath();g.arc(x,y,r,0,tau);g.fill()
+}
+function moon(x,y,r,thin){
+ glow(x,y,4*r,'#67dcff60');
+ for(let j=-r;j<=r;j++){
+ const w=Math.sqrt(r*r-j*j);
+ rect(x-w,y+j,thin?Math.min(2*w,Math.max(0,w*.46+j*.37+2)):2*w,1,'#beffff')
+ }
+}
+function galaxy(){
+ for(let i=0;i<60;i++){
+ let x=rand(i+83)*W,y=Y*(.84-.7*x/W+.26*(rand(i)-.5));
+ glow(x,y,35+rand(i+1)*55,i%2?'#7648fa25':'#d640cd19')
+ }
+ for(let i=0;i<W*1.6;i++){
+ const x=rand(i+51)*W;
+ rect(x,Y*(.84-.7*x/W+.32*(rand(i)+rand(i+901)-1)),1,1,i%4?'#d6c9ff55':'#ffe4ffce')
+ }
+}
+function planets(){
+ const x=W*.57,y=Y*.55,r=Math.min(82,W*.158,Y*.285);
+ glow(x,y,r*1.65,'#8375ff88');
+ disc(W*.18,Y*.39,13,grad(Y*.39-13,Y*.39+13,['#ffb1ba','#843a9c','#20173c']));
+ g.save();g.translate(x,y);g.rotate(-.34);
+ function rings(end){
+ for(const [scale,width,c] of [[1.44,6,'#f78eda99'],[1.55,2,'#ffdaf7'],[1.69,3,'#ca9cff'],[1.8,1,'#82eafe']]){
+ g.lineWidth=width;g.strokeStyle=c;g.beginPath();g.ellipse(0,0,r*scale,r*.17*scale,0,0,end);g.stroke()
+ }}
+ rings(tau);
+ disc(0,0,r,grad(-r,r,['#aaffff','#518fe8','#8948c5','#35185e','#120831']));
+ g.save();g.clip();
+ for(let j=0;j<28;j++)rect(-r,rand(j)*r*2-r,2*r,1+rand(j+4)*3,'#c4faff16');
+ g.restore();rings(Math.PI);g.restore()
+}
+function stripedSun(id,c){
+ const x=W/2,r=Math.min(105,W*.29,H*.27)*(id===4?1.25:1);
+ const rise=clamp((hour-4.5)/3)*clamp((19.5-hour)/3);
+ const y=Y-r*(rise*(.84+.32*Math.cos((hour-12)*tau/24))-.14*(1-rise));
+ glow(x,y,r*1.85,c[5]+'94');
+ const sun=grad(y-r,y+r,id===4&&hour>=16?['#ffb771','#ff193b','#ca0752']:[c[4],c[5]]);
+ for(let j=-Math.floor(r);j<r;j++){
+  const q=j/r;
+  if(q>-.38 && (j+Math.floor(r*1.38))%Math.ceil(r*.136)<(q+.43)*r*.076)continue;
+  const w=Math.sqrt(r*r-j*j);rect(x-w,y+j,2*w,1,sun)
+ }
+}
+function paintSky(id){
+ let c=colors(hour),{sun,night,dark}=light(hour);
+ const fixed={2:['#080820','#191052','#4a2194','#d4449a'],3:['#040b20','#112340','#225269','#823981'],5:['#03051a','#0e0c38','#251051','#582078']};
+ rect(0,0,W,Y,grad(0,Y,fixed[id]||c.slice(0,4)));
+ if(id===3){
+ glow(W*.25,Y-45,Y*.61,'#34e6fc61');glow(W*.79,Y-46,Y*.6,'#ff49cd78')
+ }else{
+ if(id===5)galaxy();
+ if(id===4&&dark){g.globalAlpha=dark;galaxy();g.globalAlpha=1}
+ for(let i=0;i<W*Y/(id===5?420:1000);i++){
+  let u=rand(i)*W,v=rand(i+500)*Y*.93;
   rect(u,v,1,1,i%3?'#fff9':'#94ffffbb');
   if(i%23===0){rect(u-2,v,5,1,'#fff8');rect(u,v-2,1,5,'#fff8');glow(u,v,7,'#ffcfff66')}
  }
- glow(x,y,r*1.85,c[5]+'94');
- for(let i=0;i<36;i++)rect(rand(i+21)*W,Y-r*(.25+rand(i)*1.3),10+rand(i+19)*70,1,i%2?'#ffdaed30':'#51065625');
- let sun=grad(y-r,y+r,[c[4],c[5]]);
- for(let j=-Math.floor(r);j<r;j++){
-  let q=j/r;
-  if(q>-.38 && (j+Math.floor(r*1.38))%Math.ceil(r*.136)<(q+.43)*r*.076)continue;
-  let w=Math.sqrt(r*r-j*j);rect(x-w,y+j,2*w,1,sun)
+ if(id===2){
+ glow(W*.31,Y-62,170,'#2199ff78');glow(W*.73,Y-50,164,'#ff39bb95');
+ moon(W*.31,Y*.37,18,true)
+ }else if(id===5)planets();
+ else{
+ if(sun){g.globalAlpha=sun;stripedSun(id,c)}
+ if(night){
+ g.globalAlpha=night;
+ if(id===4)disc(W*.56,Y*.43,37,grad(Y*.43-37,Y*.43+37,['#ff8f86','#83377e','#190d41']));
+ else moon(W/2,Y*.48,22,false)
+ }
+ g.globalAlpha=1
+ }
  }
  rect(0,Y,W,H-Y,grad(Y,H,['#370d54','#120827','#06051b']));
- for(let i=1;i<=15;i++)rect(0,Y+(i/15)**2*(H-Y),W,1,'#fc36b87a');
- g=ctx
+ for(let i=1;i<=15;i++)rect(0,Y+(i/15)**2*(H-Y),W,1,'#fc36b87a')
+}
+function atmosphere(id){
+ const stamp=[2,3,5].includes(id)?-1:hour;
+ let entry=backgrounds.get(id);
+ if(!entry||entry.stamp!==stamp){
+ if(!entry){
+ if(backgrounds.size>=2)backgrounds.delete(backgrounds.keys().next().value);
+ const surface=document.createElement('canvas');surface.width=W;surface.height=H;
+ entry={surface};backgrounds.set(id,entry)
+ }
+ const prev=g;g=entry.surface.getContext('2d');paintSky(id);g=prev;entry.stamp=stamp
+ }
+ g.drawImage(entry.surface,0,0)
+}
+function clouds(){
+ const t=Math.floor(p.walk*2)/2;
+ for(let k=0;k<3;k++){
+ const drift=Math.floor(t*(1+k))%240;
+ for(let x=-240;x<W+240;x+=240){
+ const y=Y*(.21+.105*k);
+ for(let i=0;i<12;i++){
+ const r=(19+rand(i+k*12)*41)*Math.max(1,Y/410);
+ disc(x+i*20-drift,y-r*.69,r,k===0?'#142641':k===1?'#182e49':'#203b56')
+ }
+ }}
+ const q=p.walk%323;
+ if(q>175&&q<179&&fps()&& !matchMedia('(prefers-reduced-motion: reduce)').matches){
+ g.globalAlpha=.38*Math.sin((q-175)*Math.PI/4);glow(W*.34,Y*.46,125,'#b1efffa0');g.globalAlpha=1
+ }
 }
 // 旅の距離に従い、遠景と近景を別々の速度で動かす
 function tiles(step,speed,fn){
@@ -213,19 +305,21 @@ function meteor(t,i){
  for(let j=0;j<32;j++)rect(x+j,y-j*.45,1,1,'rgba(255,244,224,'+(1-j/32)+')');
  rect(x,y,2,2,'white');g.restore()
 }
-function skyDetails(){
+function skyDetails(space){
  const t=Math.floor(p.walk*5)/5;
  for(let i=0;i<26;i++){
  let x=rand(i+112)*W,y=rand(i+800)*Y*.42;
  if(Math.sin(t*(.5+rand(i))+i)>.55){rect(x-1,y,3,1,'#a4faff99');rect(x,y-1,1,3,'#fff9')}
  }
+ if(space)return;
  for(let i=0;i<8;i++){
  let x=(rand(i)*W+t*(.7+rand(i)*1.3))%(W+120)-110,y=Y*(.24+.37*rand(i+93));
  rect(x,y,82,1,'#ffc7eb35');rect(x+18,y-2,37,2,'#ffd1e924');rect(x+62,y+3,41,1,'#ffc7eb24')
  }
 }
-function skies(){
- layer('sky',Math.floor(p.walk*5),Y,skyDetails);
+function skies(id){
+ if(id===3){layer("rainCloud",Math.floor(p.walk*2),Y,clouds);return}
+ layer(id===5?'space':'sky',Math.floor(p.walk*5),Y,()=>skyDetails(id===5));
  if(!skyEvent)return;
  const {name,start,end}=skyEvent,q=(p.walk-start)/(end-start),x=mix(W+110,-110,q),y=Y*(.22+.12*q);
  if(name==='star')meteor(q,1);
@@ -289,9 +383,16 @@ function plains(){
  })
 }
 function sea(){
+ const {sun,night}=light(hour);
+ rect(0,Y-31,W,31,grad(Y-31,Y,['#305184','#18143b']));
+ g.globalAlpha=sun;
  rect(0,Y-31,W,31,grad(Y-31,Y,['#be3c9b','#391469']));
+ g.globalAlpha=1;
  let k=Math.floor(p.walk*4);
- for(let i=0;i<65;i++)rect(W/2+(rand(i)-.5)*100+Math.sin(i+k*.3)*5,Y-30+rand(i+55)*28,rand(i+2)*25,1,'#ffbc8280');
+ for(let i=0;i<32;i++)rect(rand(i)*W,Y-30+rand(i+18)*27,9,1,'#66ccff55');
+ g.globalAlpha=sun+night*.8;
+ for(let i=0;i<65;i++)rect(W/2+(rand(i)-.5)*100+Math.sin(i+k*.3)*5,Y-30+rand(i+55)*28,rand(i+2)*25,1,sun?'#ffbc8299':'#a5efffa8');
+ g.globalAlpha=1;
  tiles(275,.64,(x,i)=>palm(x+20,100+rand(i)*40))
 }
 function skyline(){
@@ -305,7 +406,7 @@ function skyline(){
  tiles(105,.4,x=>rect(x,Y-28,4,28,'#110c29'))
 }
 function wet(){
- rect(0,0,W,H,'#120e5099');
+ rect(0,Y,W,H-Y,'#120e5088');
  tiles(112,.6,(x,i)=>{
  let c=i%2?'#6cffff':'#ff55ac';
  rect(x,Y-75,4,75,'#100c28');rect(x-6,Y-73,16,44,c);rect(x-5,Y-72,14,42,'#260c39');
@@ -319,6 +420,7 @@ function wet(){
  }
 }
 function dunes(){
+ if(light(hour).sun)for(let j=0;j<6;j++)rect(W/2-110+Math.sin(p.walk+j)*12,Y-53+j*4,220,1,'#ffde9561');
  for(let j=0;j<2;j++)tiles(160,.09+j*.09,(x,i)=>{
  let h=38+rand(i+j)*42,u=x+50+rand(i+17)*55,c=j?'#ff6695':'#f59968';
  poly([[x,Y],[u,Y-h],[x+160,Y]],j?'#451346':'#812057');
@@ -334,16 +436,14 @@ function dunes(){
  })
 }
 function orbit(){
- rect(0,0,W,Y,'#0e07399c');
- for(let i=0;i<140;i++)rect((rand(i)*W+W-p.distance*.022%W)%W,rand(i+500)*Y,1,1,'#d7f4ffbf');
- let x=W*.68,y=Y*.45,r=Math.min(51,W*.108);
- g.save();g.translate(x,y);g.rotate(-.36);
- g.strokeStyle='#ffa8ec';g.lineWidth=3;g.beginPath();g.ellipse(0,0,r*1.85,r*.29,0,0,tau);g.stroke();
- g.fillStyle=grad(-r,r,['#90ffff','#9860f8','#261641']);g.beginPath();g.arc(0,0,r,0,tau);g.fill();
- g.beginPath();g.ellipse(0,0,r*1.85,r*.29,0,0,Math.PI);g.stroke();g.restore();
+ const x=Math.round(W*.23),y=Math.round(Y*.71);
+ rect(x-32,y,64,2,'#8a86cc');rect(x-4,y-5,8,12,'#eccfff');
+ for(let i of [-2,-1,1,2]){rect(x+i*13-5,y-6,10,14,'#694fbe');rect(x+i*13-5,y-6,10,1,'#9cefff')}
+ rect(x,y-13,1,10,'#ddd0fb');
  tiles(195,.28,x=>{rect(x,Y-4,32,3,'#7efbff');rect(x+3,Y-9,2,5,'#ff85e5')})
 }
 function landscape(id){
+ atmosphere(id);skies(id);
  if(id<4){
  const seaLevel=id===1;
  layer('far'+seaLevel,Math.round(p.distance*.055),86,()=>mountains(.055,65,'#6b237e',seaLevel?.2:1));
@@ -359,12 +459,12 @@ function landscape(id){
 function scene(){
  const id=Math.floor(area()),other=p.world?id:route[1];
  const f=p.world||!fps()?0:clamp((elapsedMs-stopMs+fadeMs)/fadeMs);
- g.drawImage(bg,0,0);skies();
+
  if(f){
  // 完成した風景同士を合成し、重なる物体の透けを防ぐ
  const base=g;
  if(blend.width!==W||blend.height!==H){blend.width=W;blend.height=H}
- g=blend.getContext('2d');g.drawImage(canvas,0,0);landscape(other);
+ g=blend.getContext('2d');landscape(other);
  g=base;landscape(id);g.globalAlpha=f;g.drawImage(blend,0,0);g.globalAlpha=1
  }else landscape(id);
  rect(0,Y,W,2,'#ff68d6');
@@ -412,8 +512,8 @@ function render(){
  p.walk+=dt;updateEvents();
  if(pose()<2){p.distance+=dt*12*1.5/.7;}
  }
- let hour=[realHour,17,0,Math.floor(p.walk/3)*3/25%24][p.sky];
- atmosphere(hour);scene();traveler();
+ hour=[realHour,17,0,Math.floor(p.walk/3)*3/25%24][p.sky];
+ scene();traveler();
  if(rate===5){rect(0,0,W,H,'#06021c80');time.style.opacity='.55'}else time.style.opacity='1';
  if(!rate){if(!p.world)timer=setTimeout(render,Math.ceil(stopMs-elapsedMs));return}
  const period=1000/rate;
@@ -424,10 +524,10 @@ function render(){
 }
 function resize(){
  let ratio=innerWidth/innerHeight;
- H=canvas.height=bg.height=Math.round(Math.max(360,320/ratio));
- W=canvas.width=bg.width=Math.round(H*ratio);
+ H=canvas.height=Math.round(Math.max(360,320/ratio));
+ W=canvas.width=Math.round(H*ratio);
  Y=Math.round(H*.765);foot=Y+Math.max(47,Math.round((H-Y)*.43));
- layers.clear();ctx.imageSmoothingEnabled=false;cache='';render()
+ layers.clear();ctx.imageSmoothingEnabled=false;backgrounds.clear();render()
 }
 sprite.onload=render;sprite.src='./mascot48.png';
 window.addEventListener('resize',resize);
