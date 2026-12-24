@@ -27,7 +27,7 @@ small{color:#88e8ed}
 </style>
 <button id="view" aria-label="風景をタップして設定を開く"><canvas></canvas><time id="time"></time></button>
 <dialog id="panel">
-<header>CHILL WALK 2.3.2 <button id="closePanel" aria-label="閉じる">✕</button></header>
+<header>CHILL WALK 2.3.3 <button id="closePanel" aria-label="閉じる">✕</button></header>
 <label>旅先<select id="world"><option>自動・ランダム（10分）</option><option>ネオン平原</option><option>海岸</option><option>夜景都市</option><option>雨の街</option><option>電子砂漠</option><option>宇宙道路</option></select></label>
 <label>空<select id="sky"><option>現実の時刻</option><option>永遠の夕暮れ</option><option>真夜中</option><option>ドリーム</option></select></label>
 <label>時計<select id="clock"><option>標準</option><option>大きく</option><option>小さく</option><option>非表示</option></select></label>
@@ -253,57 +253,82 @@ function area(){return p.world?p.world-1:route[0]+elapsedMs/stopMs}
 startTrip(p.lastArea??(p.journey>0?Math.floor(p.journey/1200)%6:undefined));
 
 const between=(a,b)=>a+Math.random()*(b-a);
-const schedule=[
- ['stand',300,900,5,15,2],['sit',900,1800,20,60,4],['view',600,1500,10,30,5],
- ['ship',10800,28800,48,48,3],['shower',2700,7200,22,22,3],
- ['star',180,720,3,3,3],['sat',480,1200,26,26,3],['plane',600,1500,38,38,3]
-];
-let rest=0,until=0,skyEvent=null,local=null,locationId=-1,localDue=0;
-// p.walk は表示中のアニメーション経過秒。レアな2種だけ同じ時間軸で次回予定を保存。
+// 秒単位。空と自主行動は開始から、地上イベントは終了から数える。
+const localNames=[['car'],['boat','birds'],['train'],['train'],['car'],['probe']];
+const groundTiming={car:[30,75,9],boat:[60,120,55],birds:[45,100,21],train:[45,100,14],probe:[45,100,26]};
 const rare=name=>name==='ship'||name==='shower';
 p.rareDue=p.rareDue||{};
-const due=schedule.map(([name,a,b])=>{
- if(!rare(name))return p.walk+between(a,b);
- const saved=p.rareDue[name];
- if(Number.isFinite(saved)&&saved>=0&&saved<=p.walk+b)return saved;
- return p.rareDue[name]=p.walk+between(a,b)
-});
+function plan(name,min,max,lo,hi){
+ const saved=rare(name)?p.rareDue[name]:undefined;
+ const due=Number.isFinite(saved)&&saved>=0&&saved<=p.walk+max?saved:p.walk+between(min,max);
+ if(rare(name))p.rareDue[name]=due;
+ return {name,min,max,lo,hi,due}
+}
+const specials=[plan('ship',360,720,30,50),plan('shower',240,480,15,25)];
+const aerial=[plan('star',30,90,3,5),plan('sat',60,180,20,30),plan('plane',120,240,30,40)];
+const habits=[plan('stand',60,180,4,8),plan('sit',240,480,15,25),plan('view',180,360,8,14)];
 save();
-const localNames=[['car'],['boat','birds'],['train'],['train'],['car'],['probe']];
+let rest=0,until=0,skyEvent=null,local=null,locationId=-1,localDue=0;
+let skyReady=0,specialReady=0,checkAt=0;
 function pose(){return p.walk<until?rest:Math.floor(p.distance/12)%2}
 function pause(frame,seconds){
- if(p.walk>=until){rest=frame;until=p.walk+seconds}
+ if(p.walk>=until+18){rest=frame;until=p.walk+seconds}
 }
+function nextDueEvent(list,t){
+ let choice=null;
+ for(const item of list)if(item.due<=t&&(!choice||item.due<choice.due))choice=item;
+ return choice
+}
+function resetDue(item,t){item.due=t+between(item.min,item.max)}
 function updateEvents(){
  const t=p.walk,id=Math.floor(area());
- if(id!==locationId){local=null;locationId=id;localDue=t+between(25,75)}
+ if(id!==locationId){
+  local=null;locationId=id;localDue=t+between(10,30);checkAt=t;
+  if(id===3&&skyEvent){
+   if(rare(skyEvent.name)){
+    const item=specials.find(e=>e.name===skyEvent.name);
+    item.due=p.rareDue[item.name]=t;save()
+   }
+   skyEvent=null
+  }
+ }
  if(skyEvent&&t>=skyEvent.end)skyEvent=null;
  if(local&&t>=local.end)local=null;
- if(t>=localDue && area()%1<.95){
- const names=localNames[id],name=names[Math.floor(Math.random()*names.length)];
- const duration={car:9,boat:55,birds:21,train:14,probe:26}[name];
- local={name,start:t,end:t+duration};localDue=local.end+between(95,320);
- if(Math.random()<.45)pause(name==='boat'?5:name==='birds'||name==='probe'?3:2,between(6,14))
+ if(t<checkAt)return;
+ checkAt=t+.25;
+ const remaining=p.world?Infinity:(stopMs-fadeMs-elapsedMs)/1000;
+ // 雨の街では通常の空イベントを再抽選し、特別演出は次の晴れた空まで保留。
+ if(id===3)for(const item of aerial)if(item.due<=t)resetDue(item,t);
+ const special=id!==3&&t>=specialReady?nextDueEvent(specials,t):null;
+ const waiting=special&&remaining>=special.hi;
+ if(id!==3&&!skyEvent&&t>=skyReady){
+  const item=waiting?special:nextDueEvent(aerial,t);
+  if(item&&(!waiting||!local)&&remaining>=item.hi){
+   const name=item.name,end=t+between(item.lo,item.hi);
+   skyEvent={name,start:t,end};skyReady=end+between(12,22);
+   resetDue(item,t);
+   if(waiting){
+    specialReady=end+60;
+    p.rareDue[name]=item.due;save()
+   }
+   if(Math.random()<(waiting ? .68 : .24))pause(3,between(4,8))
+  }
  }
- schedule.forEach(([name,a,b,lo,hi,frame],i)=>{
- if(t<due[i]|| (i>=3?skyEvent:t<until))return;
- // 雨の街ではレアな演出を保留。雨への遷移にかかる場合も開始を待つ。
- if(i>=3&&id===3){
-  if(!rare(name))due[i]=t+between(a,b);
-  return
+ if(!local&&!waiting&&!(skyEvent&&rare(skyEvent.name))&&t>=localDue&&remaining>0){
+  const names=localNames[id],name=names[Math.floor(Math.random()*names.length)];
+  const [min,max,duration]=groundTiming[name];
+  if(remaining>=duration){
+   local={name,start:t,end:t+duration};localDue=local.end+between(min,max);
+   if(Math.random()<.25)pause(name==='boat'?5:name==='birds'||name==='probe'?3:2,between(4,8))
+  }
  }
- if(rare(name)&&!p.world&&route[1]===3&&elapsedMs+lo*1000>=stopMs-fadeMs)return;
- due[i]=t+between(a,b);
- if(rare(name)){p.rareDue[name]=due[i];save()}
- if(i<3){
- if(id===1&&i===0&&Math.random()<.55)pause(4,between(20,60));
- else if((id===2||id===3)&&i===0&&Math.random()<.6)pause(5,between(10,30));
- else pause(frame,between(lo,hi))
- }else{
- skyEvent={name,start:t,end:t+lo};
- if(Math.random()<.68)pause(frame,between(6,15))
- }
- })
+ if(t<until+18)return;
+ const action=nextDueEvent(habits,t);
+ if(!action)return;
+ resetDue(action,t);
+ if(action.name==='stand'&&id===1&&Math.random()<.55)pause(4,between(10,16));
+ else if(action.name==='stand'&&(id===2||id===3)&&Math.random()<.6)pause(5,between(7,11));
+ else pause({stand:2,sit:4,view:5}[action.name],between(action.lo,action.hi))
 }
 function line(x,y,a,b,c,w=1){
  g.strokeStyle=c;g.lineWidth=w;g.beginPath();g.moveTo(x,y);g.lineTo(a,b);g.stroke()
