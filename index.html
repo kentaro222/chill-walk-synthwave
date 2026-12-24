@@ -27,7 +27,7 @@ small{color:#88e8ed}
 </style>
 <button id="view" aria-label="風景をタップして設定を開く"><canvas></canvas><time id="time"></time></button>
 <dialog id="panel">
-<header>CHILL WALK 2.3.1 <button id="closePanel" aria-label="閉じる">✕</button></header>
+<header>CHILL WALK 2.3.2 <button id="closePanel" aria-label="閉じる">✕</button></header>
 <label>旅先<select id="world"><option>自動・ランダム（10分）</option><option>ネオン平原</option><option>海岸</option><option>夜景都市</option><option>雨の街</option><option>電子砂漠</option><option>宇宙道路</option></select></label>
 <label>空<select id="sky"><option>現実の時刻</option><option>永遠の夕暮れ</option><option>真夜中</option><option>ドリーム</option></select></label>
 <label>時計<select id="clock"><option>標準</option><option>大きく</option><option>小さく</option><option>非表示</option></select></label>
@@ -255,11 +255,20 @@ startTrip(p.lastArea??(p.journey>0?Math.floor(p.journey/1200)%6:undefined));
 const between=(a,b)=>a+Math.random()*(b-a);
 const schedule=[
  ['stand',300,900,5,15,2],['sit',900,1800,20,60,4],['view',600,1500,10,30,5],
- ['star',600,1200,3,3,3],['sat',900,1800,26,26,3],['plane',1200,2400,38,38,3],
- ['shower',7200,14400,22,22,3],['ship',21600,43200,48,48,3]
+ ['ship',10800,28800,48,48,3],['shower',2700,7200,22,22,3],
+ ['star',180,720,3,3,3],['sat',480,1200,26,26,3],['plane',600,1500,38,38,3]
 ];
 let rest=0,until=0,skyEvent=null,local=null,locationId=-1,localDue=0;
-const due=schedule.map(([,a,b])=>p.walk+between(a,b));
+// p.walk は表示中のアニメーション経過秒。レアな2種だけ同じ時間軸で次回予定を保存。
+const rare=name=>name==='ship'||name==='shower';
+p.rareDue=p.rareDue||{};
+const due=schedule.map(([name,a,b])=>{
+ if(!rare(name))return p.walk+between(a,b);
+ const saved=p.rareDue[name];
+ if(Number.isFinite(saved)&&saved>=0&&saved<=p.walk+b)return saved;
+ return p.rareDue[name]=p.walk+between(a,b)
+});
+save();
 const localNames=[['car'],['boat','birds'],['train'],['train'],['car'],['probe']];
 function pose(){return p.walk<until?rest:Math.floor(p.distance/12)%2}
 function pause(frame,seconds){
@@ -278,7 +287,14 @@ function updateEvents(){
  }
  schedule.forEach(([name,a,b,lo,hi,frame],i)=>{
  if(t<due[i]|| (i>=3?skyEvent:t<until))return;
+ // 雨の街ではレアな演出を保留。雨への遷移にかかる場合も開始を待つ。
+ if(i>=3&&id===3){
+  if(!rare(name))due[i]=t+between(a,b);
+  return
+ }
+ if(rare(name)&&!p.world&&route[1]===3&&elapsedMs+lo*1000>=stopMs-fadeMs)return;
  due[i]=t+between(a,b);
+ if(rare(name)){p.rareDue[name]=due[i];save()}
  if(i<3){
  if(id===1&&i===0&&Math.random()<.55)pause(4,between(20,60));
  else if((id===2||id===3)&&i===0&&Math.random()<.6)pause(5,between(10,30));
