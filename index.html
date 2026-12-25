@@ -27,7 +27,7 @@ small{color:#88e8ed}
 </style>
 <button id="view" aria-label="風景をタップして設定を開く"><canvas></canvas><time id="time"></time></button>
 <dialog id="panel">
-<header>CHILL WALK 2.4.1 <button id="closePanel" aria-label="閉じる">✕</button></header>
+<header>CHILL WALK 2.4.2 <button id="closePanel" aria-label="閉じる">✕</button></header>
 <label>旅先<select id="world"><option>自動・ランダム（10分）</option><option>ネオン平原</option><option>海岸</option><option>夜景都市</option><option>雨の街</option><option>電子砂漠</option><option>宇宙道路</option></select></label>
 <label>空<select id="sky"><option>現実の時刻</option><option>永遠の夕暮れ</option><option>真夜中</option><option>ドリーム</option></select></label>
 <label>時計<select id="clock"><option>標準</option><option>大きく</option><option>小さく</option><option>非表示</option></select></label>
@@ -270,61 +270,72 @@ const habits=[plan('stand',60,180,4,8),plan('sit',240,480,15,25),plan('view',180
 save();
 let rest=0,until=0,skyEvent=null,local=null,locationId=-1,localDue=0;
 let skyReady=0,specialReady=0,checkAt=0;
-// 作者の原画。1コマ256pxを16ドットとして読む。
+// 48×48、横6コマ。画像だけを差し替えられるよう外部ファイルを参照。
 const pup=new Image();
-pup.src='data:image/webp;base64,UklGRlwGAABXRUJQVlA4WAoAAAAwAAAA/wUA/wAASUNDUMgBAAAAAAHIAAAAAAQwAABtbnRyUkdCIFhZWiAH4AABAAEAAAAAAABhY3NwAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAQAA9tYAAQAAAADTLQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAlkZXNjAAAA8AAAACRyWFlaAAABFAAAABRnWFlaAAABKAAAABRiWFlaAAABPAAAABR3dHB0AAABUAAAABRyVFJDAAABZAAAAChnVFJDAAABZAAAAChiVFJDAAABZAAAAChjcHJ0AAABjAAAADxtbHVjAAAAAAAAAAEAAAAMZW5VUwAAAAgAAAAcAHMAUgBHAEJYWVogAAAAAAAAb6IAADj1AAADkFhZWiAAAAAAAABimQAAt4UAABjaWFlaIAAAAAAAACSgAAAPhAAAts9YWVogAAAAAAAA9tYAAQAAAADTLXBhcmEAAAAAAAQAAAACZmYAAPKnAAANWQAAE9AAAApbAAAAAAAAAABtbHVjAAAAAAAAAAEAAAAMZW5VUwAAACAAAAAcAEcAbwBvAGcAbABlACAASQBuAGMALgAgADIAMAAxADZBTFBIWwAAAAEPMP8REUKRJMnQ/P/TdmaGq66I/ptN28aZC+obhv/D//A//A//w4Hwv1LmO+Hvmrbq3nXd/1tB51efet01/r/v1tV5TJ+8C/jz2LS+yy/b3fntQxV3v+6S0hkAVlA4IAoEAADwagCdASoABgABPm02l0ikIyIhJR4IAIANiWlu4XPeAP4B+AH6AfoB8ztDtAvAH6ASPvrnBTq4aYCwFgLAWAsBYCwFgLAWAsBYCwFgLAWAsBYCwFgLAWAsBYCwFgLAWAsBYCwFgLAWAsBYCwFgLAWAsBYCwFgLAWAsBYCwFgLAWAsBYCwFgLAWAsBYCwFgLAWAsBYCwFgLAWAsBYCwFgLAWAsBYCwFgLAWAsBYCwFgLAWAsBYCwFgLAWAsBYCwFgLAWAsBYCwFgLAWAsBYCwFgLAWAsBYCwFgLAWAsBYCwFgLAWAsBYCwFgLAWAsBYCwFgLAWAsBYCwFgLAWAsBYCwFgLAWAsBYCwFgLAWAsBYCwFgLAWAsBYCwFgLAWAsBYCwFgLAWAsBYCwFgLAWAsBYCwFgLAWAsBYCwFgLAWAsBYCwFgLAWAsBYCwFgLAWAsBYCwFgLAWAsBYCwFgLAWAsBYCwFgLAWAsBYCwFgLAWAsBYCwFgLAWAsBYCwFgLAWAsBYCwFgLAWAsBYCwFgLAWAsBYCwFgLAWAsBYCwFgLAWAsBYCwFgLAWAsBYCwFgLAWAsBYCwFgLAWAsBYCwFgLAWAq5SFyMP4RfIKk0GFnLLTAWAr7uTBYhU64tVwpcmCxCp1xarhS5MFiFTri1XClyYLEKnXFquFLl4dMg0ORvosBVyl+F+KJuTMIvkCKOuD3UUAmIaYCrlL8L8UeZ4RfIEjUo8RNuOWWmAr77gOiGlu4tVwz3UyvDEuF3XFLhpXKX/VBJhBZL76K+7l5keQYIUNiGmAd1MrwxLhckCm+ivu6h8Eu1sl99Ffd1D4JdqpgeMlQIpHNIEyJRw105KgogM7H2EUbn9Q+EXxupgbHlyA57P19FgHdWo88yV+Dpg+nJUCKMSzrw3bP1ObWuCjyumBCjxUlQUSYDevoecZKgqTntSgaV40iXyBI2GAchT37JUFEmA3r6HnGSoKk5+Hwi4I3m124vxUlQJMQ0wFXrx5iGfOMlQVJ6idG8zJy5nhDgOgD+CXfqc2thkDRS3UzCL5AlgbhU6TEtdvQ9Tal98v37JUFThJLGFOXsQ0wFgHqbUuUKlTAWAr8DIhIFDBc8IvkCV+NTA2I3m129D1Lv50i4fwi+QUTsXJHNGKW5AAA/TqwAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAN5/e+cjtyRSXRPycpe/rdn975yO3JFJdE/Jyl7+tY5aJBP6+yfB4mSEdnM2LyQjs5mmiLojbz+vY4qjSQjLiqNJCMuKo0kIy4xK6LFnIviSGbdFZkpTmUrykkqwTbJKsE1cQw2+f7EYF/T7Q7ldjhDap29+afZ0IAAAFlOYYk5itnMQF/qNzmIC/0gAAAA==';
-// 犬はエリアのイベント枠から独立。表示中のアニメーション時間で同行する。
+pup.src='./dog48.png';
+const gap=39,passTime=2.6;
 let dog=null,dogDue=p.walk+between(65,175);
 function updateDog(t,id){
  if(!dog){
-  if(id>=4||t<dogDue||t<until||pup.naturalWidth!==1536||local?.name==='bird'||(skyEvent&&rare(skyEvent.name)))return;
+  if(id>=4||t<dogDue||t<until||pup.naturalWidth!==288||pup.naturalHeight!==48||local?.name==='bird'||(skyEvent&&rare(skyEvent.name)))return;
   const stay=Math.random()<.15?between(480,720):between(120,360);
-  dog={start:t,join:t+14,leave:t+14+stay,view:t+between(47,98),run:0};
+  dog={start:t,join:t+14,leave:t+14+stay,view:t+between(47,98),run:0,
+       side:1,pass:null,change:t+between(22,33),circle:null};
   return
  }
  if(dog.run){
   if(t>=dog.run+9){dog=null;dogDue=t+between(330,540)}
   return
  }
- if(t<dog.join||t<until)return;
- if(t>=dog.leave){
-  dog.run=t;
-  dog.look=Math.random()<.5;
-  dog.offset=dogGap();
+ if(dog.pass!==null){
+  if(t-dog.pass<passTime)return;
+  dog.side*=-1;dog.pass=null;
+  dog.change=t+(dog.side<0?between(52,92):between(20,38))
+ }
+ if(dog.circle&&t>=dog.circle.end)dog.circle=null;
+ if(t<dog.join||t<until||skyEvent?.watch)return;
+ if(t>=dog.leave&&dog.side>0){
+  dog.run=t;dog.look=Math.random()<.5
+ }else if(t>=dog.change||t>=dog.leave){
+  dog.pass=t
  }else if(t>=dog.view&&t>=until+22&&dog.leave-t>18){
   pause(5,between(7,13));
   dog.view=t+between(160,270)
  }
 }
-function dogGap(){
- return 43+6*Math.sin(p.distance/59)+3*Math.sin(p.distance/31)
-}
 function dogFocus(){
- return dog&&(p.walk<dog.join||dog.run)
+ return dog&&(p.walk<dog.join||dog.run||dog.pass!==null)
 }
-function companion(x,y,actor){
+function dogFrame(actor){
  const t=p.walk-dog.start,wag=Math.floor(t*3)%2;
- let u=x+dogGap(),right=true,frame=actor<2?Math.floor(p.distance/9)%2:2+wag;
+ let dx=gap*dog.side,dy=0,right=true,frame=actor<2?Math.floor(p.distance/9)%2:2+wag;
  if(t<14){
-  u=mix(W+23,x+37,clamp(t/8));right=false;
+  const x=Math.round(W*(W<H?.3:.18));
+  dx=mix(W+23-x,gap,clamp(t/8));right=false;
   frame=t<8?Math.floor(t*4)%2:2+wag
  }else if(dog.run){
-  const age=p.walk-dog.run,progress=age/9;
-  u=mix(x+dog.offset,W+23,progress*(.7+.3*progress));
-  if(dog.look){
-   u=mix(x+dog.offset,W+23,clamp((age-2)/7));
-   right=age>=2
-  }
+  const age=p.walk-dog.run,delay=dog.look?2:0,q=clamp((age-delay)/(9-delay));
+  const x=Math.round(W*(W<H?.3:.18));
+  dx=mix(gap,W+23-x,q*(.7+.3*q));right=age>=delay;
   frame=right?Math.floor(age*5)%2:2+wag
- }else{
-  u=mix(x+37,u,clamp((t-14)/3));
-  if(actor===5)frame=4+wag;
-  else if(actor===4)right=false
- }
- g.save();g.translate(Math.round(u),y);
+ }else if(dog.pass!==null){
+  const a=Math.PI*clamp((p.walk-dog.pass)/passTime);
+  dx*=Math.cos(a);dy=(dog.side>0?-13:13)*Math.sin(a);
+  right=dog.side<0;frame=Math.floor(t*5)%2
+ }else if(actor===4&&dog.circle&&p.walk>=dog.circle.start&&p.walk<dog.circle.end){
+  const c=dog.circle,q=(p.walk-c.start)/(c.end-c.start),a=c.laps*tau*q;
+  dx*=Math.cos(a);const z=dog.side*Math.sin(a);
+  dy=z*13;right=z<0;frame=Math.floor(t*5)%2
+ }else if(actor===5)frame=4+wag;
+ else if(actor===4)right=dog.side<0;
+ return {dx:Math.round(dx),dy:Math.round(dy),right,frame}
+}
+function companion(x,y,d){
+ g.save();g.translate(x+d.dx,y+d.dy);
  g.fillStyle='#050019bb';g.beginPath();g.ellipse(0,1,14,2,0,0,tau);g.fill();
- if(right)g.scale(-1,1);
- g.drawImage(pup,256*frame,0,256,256,-24,-48,48,48);g.restore()
+ if(d.right)g.scale(-1,1);
+ if(Math.abs(d.dx)<28){g.shadowColor="#14082d";g.shadowBlur=4}
+ g.drawImage(pup,48*d.frame,0,48,48,-24,-48,48,48);g.restore()
 }
 const choices=[
  ['car','bike','flies','butterfly','bird'],
@@ -449,7 +460,13 @@ function pose(){
  return p.walk<until?rest:Math.floor(p.distance/12)%2
 }
 function pause(frame,seconds){
- if(!dogFocus()&&p.walk>=until+22){rest=frame;until=p.walk+seconds}
+ if(!dogFocus()&&p.walk>=until+22){
+  rest=frame;until=p.walk+seconds;
+  if(frame===4&&dog){
+   const laps=seconds>=16?2:1;
+   dog.circle={start:p.walk+1.5,end:p.walk+1.5+laps*5,laps}
+  }
+ }
 }
 function nextDueEvent(list,t){
  let choice=null;
@@ -481,7 +498,7 @@ function updateEvents(){
  const waiting=special&&remaining>=Math.max(special.hi,40);
  if(id!==3&&!skyEvent&&!dogFocus()&&t>=skyReady){
   const item=waiting?special:nextDueEvent(aerial,t);
-  if(item&&(!waiting||!local)&&remaining>=item.hi){
+  if(item&&(!waiting||(!local&&t>=until))&&remaining>=item.hi){
    const name=skyChoice(item,id),end=t+(name==="aurora"?between(30,40):between(item.lo,item.hi));
    skyEvent={name,slot:item.name,start:t,end};skyReady=end+between(16,26);
    resetDue(item,t);
@@ -489,7 +506,13 @@ function updateEvents(){
     specialReady=end+60;
     p.rareDue[item.name]=item.due;save()
    }
-   if(Math.random()<(waiting ? .68 : .24))pause(3,between(4,8))
+   if(waiting){
+    // 大きな天体やクジラが画面中央に来る頃に、ふたりで空を見る。
+    const half=Math.min(7,(end-t)*.25);
+    skyEvent.watch=(t+end)/2-half;
+    skyEvent.watchEnd=(t+end)/2+half;
+    if(dog)dog.view=skyEvent.watchEnd+between(85,150)
+   }else if(Math.random()<.24)pause(3,between(4,8))
   }
  }
  if(!dogFocus()&&!local&&!waiting&&!(skyEvent&&rare(skyEvent.name))&&t>=localDue&&remaining>0){
@@ -501,7 +524,11 @@ function updateEvents(){
    if(Math.random()<.25)pause(name==='boat'?5:name==='birds'||name==='probe'?3:2,between(4,8))
   }
  }
- if(dogFocus()||t<until+22)return;
+ if(skyEvent?.watch){
+  if(t>=skyEvent.watch&&t<skyEvent.watchEnd){rest=5;until=skyEvent.watchEnd}
+  return
+ }
+ if(waiting||dogFocus()||t<until+22)return;
  const action=nextDueEvent(habits,t);
  if(!action)return;
  resetDue(action,t);
@@ -697,13 +724,15 @@ function scene(){
 function traveler(){
  const ground=foot+(W>H?8:0);
  let x=Math.round(W*(W<H?.3:.18)),frame=pose();
- if(dog)companion(x,ground,frame);
+ const d=dog&&dogFrame(frame);
+ if(d&&d.dy<=0)companion(x,ground,d);
  if(local?.name==='bird'||local?.name==='butterfly')littleVisitor(x,ground);
  g.fillStyle='#050019ce';g.beginPath();g.ellipse(x,ground+1,17,3,0,0,tau);g.fill();
  if(sprite.naturalWidth){
- g.save();g.translate(x,ground);if(frame!==5)g.scale(-1,1);
+ g.save();g.translate(x,ground);if(d&&Math.abs(d.dx)<28){g.shadowColor="#14082d";g.shadowBlur=4}if(frame!==5)g.scale(-1,1);
  g.drawImage(sprite,48*frame,0,48,48,-24,-48,48,48);g.restore()
  }
+ if(d&&d.dy>0)companion(x,ground,d);
 }
 // 旧 Chill Digital の輪郭を維持。上・右上・右下・下・左下・左上・中央。
 const segments=[
@@ -794,7 +823,7 @@ panel.onpointerdown=panel.onkeydown=panel.onscroll=arm;
 panel.onclick=e=>{const b=panel.getBoundingClientRect();if(e.target===panel && (e.clientX<b.left||e.clientX>b.right||e.clientY<b.top||e.clientY>b.bottom))panel.close()};
 for(const k of ['world','sky','clock','rate','shift']){
  let el=$(k),attr=k==='shift'?'checked':'selectedIndex';el[attr]=p[k];
- el.onchange=()=>{const previous=Math.floor(area());p[k]=el[attr];if(k==="world"){startTrip(previous);visibleFrom=null;local=null;locationId=-1;until=0}minute=-1;next=last=0;render();el.blur();arm()}
+ el.onchange=()=>{const previous=Math.floor(area());p[k]=el[attr];if(k==="world"){startTrip(previous);visibleFrom=null;local=null;locationId=-1;until=0;if(dog)dog.circle=null}minute=-1;next=last=0;render();el.blur();arm()}
 }
 const awake=$('awake'),statusText=$('statusText');
 let lock,pending=false;
