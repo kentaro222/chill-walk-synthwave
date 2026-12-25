@@ -27,7 +27,7 @@ small{color:#88e8ed}
 </style>
 <button id="view" aria-label="風景をタップして設定を開く"><canvas></canvas><time id="time"></time></button>
 <dialog id="panel">
-<header>CHILL WALK 2.3.3 <button id="closePanel" aria-label="閉じる">✕</button></header>
+<header>CHILL WALK 2.4.0 <button id="closePanel" aria-label="閉じる">✕</button></header>
 <label>旅先<select id="world"><option>自動・ランダム（10分）</option><option>ネオン平原</option><option>海岸</option><option>夜景都市</option><option>雨の街</option><option>電子砂漠</option><option>宇宙道路</option></select></label>
 <label>空<select id="sky"><option>現実の時刻</option><option>永遠の夕暮れ</option><option>真夜中</option><option>ドリーム</option></select></label>
 <label>時計<select id="clock"><option>標準</option><option>大きく</option><option>小さく</option><option>非表示</option></select></label>
@@ -254,9 +254,8 @@ startTrip(p.lastArea??(p.journey>0?Math.floor(p.journey/1200)%6:undefined));
 
 const between=(a,b)=>a+Math.random()*(b-a);
 // 秒単位。空と自主行動は開始から、地上イベントは終了から数える。
-const localNames=[['car'],['boat','birds'],['train'],['train'],['car'],['probe']];
 const groundTiming={car:[30,75,9],boat:[60,120,55],birds:[45,100,21],train:[45,100,14],probe:[45,100,26]};
-const rare=name=>name==='ship'||name==='shower';
+const rare=name=>['ship','shower','whale','aurora'].includes(name);
 p.rareDue=p.rareDue||{};
 function plan(name,min,max,lo,hi){
  const saved=rare(name)?p.rareDue[name]:undefined;
@@ -265,14 +264,162 @@ function plan(name,min,max,lo,hi){
  return {name,min,max,lo,hi,due}
 }
 const specials=[plan('ship',360,720,30,50),plan('shower',240,480,15,25)];
+
 const aerial=[plan('star',30,90,3,5),plan('sat',60,180,20,30),plan('plane',120,240,30,40)];
 const habits=[plan('stand',60,180,4,8),plan('sit',240,480,15,25),plan('view',180,360,8,14)];
 save();
 let rest=0,until=0,skyEvent=null,local=null,locationId=-1,localDue=0;
 let skyReady=0,specialReady=0,checkAt=0;
-function pose(){return p.walk<until?rest:Math.floor(p.distance/12)%2}
+// 作者の原画。1コマ256pxを16ドットとして読む。
+const pup=new Image();
+pup.src='data:image/webp;base64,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';
+function dogPose(t){
+ const wag=Math.floor(t*3)%2;
+ if(t<8)return Math.floor(t*4)%2;
+ if(t<14)return 2+wag;
+ if(t<34)return Math.floor((t-14)*3)%2;
+ if(t<43)return 4+wag;
+ return Math.floor((t-43)*5)%2
+}
+function companion(x,y){
+ const t=p.walk-local.start,near=x+37;
+ const u=t<8?mix(W+23,near,t/8):t<43?near:mix(near,W+23,(t-43)/8);
+ const frame=dogPose(t);
+ g.save();g.translate(Math.round(u),y);
+ g.fillStyle='#050019bb';g.beginPath();g.ellipse(0,1,14,2,0,0,tau);g.fill();
+ if(t>=14)g.scale(-1,1);
+ g.drawImage(pup,256*frame,0,256,256,-24,-48,48,48);g.restore()
+}
+let dogDue=p.walk+between(65,175);
+const choices=[
+ ['car','bike','flies','butterfly','bird'],
+ ['boat','birds','dolphin','bird','butterfly','flies','heli'],
+ ['train','drone','heli','bike','bird'],
+ ['train','drone','heli','bike'],
+ ['car','bike','drone'],['probe','drone']
+];
+Object.assign(groundTiming,{
+ bike:[30,75,10],flies:[45,100,18],butterfly:[45,100,16],bird:[45,100,17],
+ dolphin:[60,120,13],heli:[45,100,23],drone:[45,100,17],dog:[45,100,51]
+});
+const lastLocal=[];
+function pickLocal(id,t,remaining){
+ if(id<4&&t>=dogDue&&remaining>=51&&t>=until&&pup.naturalWidth===1536)return 'dog';
+ const options=choices[id].filter(n=>n!==lastLocal[id]&&groundTiming[n][2]<=remaining);
+ return options[Math.floor(Math.random()*options.length)]
+}
+function skyChoice(item,id){
+ const base=item.name;
+ if(rare(base)){
+  if(Math.random()<.5){
+   if(base==='ship'&&[1,4,5].includes(id))return 'whale';
+   if(base==='shower'&&[0,1,4,5].includes(id)&&(hour>=19||hour<5||id===5))return 'aurora'
+  }
+  return base
+ }
+ if(base==='star')return Math.random()<.28?'comet':base;
+ if(base==='sat')return Math.random()<.3?'ufo':base;
+ const list=['plane','plane'];
+ if(id!==5)list.push('rocket');
+ if([0,1,4].includes(id))list.push('balloon');
+ return list[Math.floor(Math.random()*list.length)]
+}
+function newSky(name,q,x,y){
+ if(['star','sat','plane','shower','ship'].includes(name))return;
+ const t=p.walk;
+ g.save();g.globalAlpha=clamp(8*Math.min(q,1-q));
+ if(name==='aurora'){
+  layer('aurora',Math.floor(t*6),Y,()=>{
+  const phase=Math.floor(t*6)/6;
+  for(let u=0;u<W;u+=8){
+   const v=Y*(.42+.09*Math.sin(u*.017+phase*.42)+.06*Math.cos(u*.035-phase*.32));
+   const h=Y*(.23+rand(u)*.16);
+   rect(u,v-h,8,h,grad(v-h,v,['#b435ff00','#9f52f837','#26ffce83','#6fffe900']))
+  }
+  })
+ }else if(name==='whale'){
+  g.translate(Math.round(x),Math.round(Y*.36+12*Math.sin(t*.42)));g.scale(2,2);
+  const tail=6*Math.sin(t*1.4);
+  glow(0,0,51,'#56eaff46');
+  poly([[-39,-3],[-31,-9],[-11,-12],[3,-10],[9,-14],[12,-9],[24,-3],[34,tail],[39,tail-6],[45,tail-7],[42,tail],[46,tail+5],[39,tail+4],[34,tail+2],[18,4],[-5,10],[-26,9],[-38,5]],'#161337');
+  poly([[-38,3],[-24,6],[-3,7],[18,4],[-5,10],[-26,9],[-38,5]],'#827ad6');
+  poly([[-16,3],[1,14],[7,13],[-2,4]],'#242052');
+  rect(-28,0,1,1,'#bcffff');
+  for(let i=0;i<25;i++)rect(rand(i)*75-31,rand(i+60)*31-16+Math.sin(i+t),1,1,'#8affff99')
+ }else if(name==='comet'){
+  let u=W*(1.06-1.2*q),v=Y*(.16+.38*q);
+  for(let j=0;j<66;j++)rect(u+j,v-j*.3,2,1+j*.09,'rgba(132,250,255,'+(.9-j/75)+')');
+  glow(u,v,15,'#96ffffcf');disc(u,v,2,'white')
+ }else if(name==='ufo'){
+  let u=W*(1.07-.58*q-.59*q**8),v=Y*.34+8*Math.sin(5*t);
+  glow(u,v,17,'#ff5bea87');disc(u,v,5,'#67f5fc');rect(u-12,v,24,3,'#361655');
+  for(let j=-2;j<=2;j++)rect(u+j*4,v+1,2,1,'#fff890')
+ }else if(name==='rocket'){
+  let u=W*(.32+.24*q*q),v=Y*(.79-.92*q*q);
+  for(let j=1;j<40;j++)rect(u-j*.26,v+j,2,2,'#ffdeb346');
+  rect(u-1,v-7,4,9,'#efe6ff');rect(u,v-9,2,3,'#fe568e');glow(u,v+4,10,'#ffad62ef');rect(u,v+2,2,6,'#ffe796')
+ }else if(name==='balloon'){
+  g.translate(x,y+8*Math.sin(t*.55));disc(0,0,11,'#ff6f89');
+  g.fillStyle='#ffbf64';g.beginPath();g.ellipse(0,0,5,11,0,0,tau);g.fill();
+  line(-6,8,-2,16,'#321132');line(6,8,2,16,'#321132');rect(-3,15,6,4,'#271336')
+ }
+ g.restore()
+}
+function newLocal(name,q,x){
+ if(!['bike','heli','drone','flies','dolphin'].includes(name))return;
+ const t=p.walk,v=Y-72+Math.sin(t*2)*4;
+ g.save();g.globalAlpha=clamp(10*Math.min(q,1-q));
+ if(name==='bike'){
+  for(let j of [-6,6]){disc(x+j,Y-7,4,'#1c082b');disc(x+j,Y-7,2,'#84e5ff')}
+  line(x-6,Y-8,x+5,Y-12,'#fe51ac',3);disc(x,Y-16,3,'#160d38');rect(x-24,Y-10,18,1,'#ff7eab')
+ }else if(name==='heli'||name==='drone'){
+  g.translate(x,v);let span=4+Math.abs(Math.sin(t*16))*9;
+  if(name==='heli'){
+   rect(-8,-4,16,8,'#161535');rect(2,-3,5,4,'#acfaff');rect(-22,-2,16,2,'#17152e');rect(-22,-5,2,7,'#211337');rect(-span,-7,span*2,1,'#120a34');rect(-1,-7,2,4,'#17152e')
+  }else{
+   rect(-8,0,16,2,'#231239');rect(-3,1,6,3,'#69fff8');
+   for(let j of [-7,7])rect(j-span/3,-2,span*.67,1,'#f8deff')
+  }
+  if(t%1<.5)rect(-7,0,2,2,'#ff406d')
+ }else if(name==='flies'){
+  for(let i=0;i<14;i++){
+   const a=rand(i+34)*W+12*Math.cos(t+i),b=Y-10-rand(i)*43+5*Math.sin(t+i);
+   g.globalAlpha=clamp(6*Math.min(q,1-q))*(.55+.45*Math.sin(t*2+i));
+   glow(a,b,7,'#ceff5588');rect(a,b,2,2,'#ffffa1')
+  }
+ }else if(name==='dolphin'){
+  let a=(q*3)%1;
+  g.translate(x,Y-22-Math.sin(a*Math.PI)*25);g.rotate((a-.5)*2);
+  poly([[-14,-3],[-10,1],[-5,-3],[-3,-8],[1,-5],[6,-5],[11,-1],[15,0],[9,2],[2,2],[-1,6],[-2,2],[-10,3],[-14,5],[-12,1]],'#171b4b');
+  line(1,2,9,1,'#a8edff')
+ }
+ g.restore()
+}
+function littleVisitor(x,y){
+ const {name,start,end}=local,t=p.walk,q=(t-start)/(end-start);
+ const d=clamp((.5-Math.abs(q-.5))*3);
+ const u=Math.round(mix(W+10,x+42,d)),v=y-(1-d)*68;
+ if(name==='bird'){
+  rect(u-4,v-7,6,6,'#ffe299');rect(u-5,v-6,1,1,'#180639');
+  rect(u-7,v-5,2,1,'#ff6b83');rect(u+1,v-5,5,3,'#fe94cd');
+  if(d<1)line(u,v-4,u+5,v-5+6*Math.sin(t*15),'#fc99d9',2)
+ }else{
+  const b=v-27+Math.sin(t*3)*8,w=1+Math.abs(Math.sin(t*9))*4;
+  rect(u-w,b-3,w,5,'#70ffee');rect(u+1,b-3,w,5,'#f393ff');rect(u,b,1,4,'#190d38')
+ }
+}
+
+function pose(){
+ if(local?.name==='dog'){
+  const t=p.walk-local.start;
+  if(t>=8&&t<14)return 2;
+  if(t>=34&&t<43)return 5;
+  return Math.floor(p.distance/12)%2
+ }
+ return p.walk<until?rest:Math.floor(p.distance/12)%2
+}
 function pause(frame,seconds){
- if(p.walk>=until+18){rest=frame;until=p.walk+seconds}
+ if(p.walk>=until+22){rest=frame;until=p.walk+seconds}
 }
 function nextDueEvent(list,t){
  let choice=null;
@@ -286,7 +433,7 @@ function updateEvents(){
   local=null;locationId=id;localDue=t+between(10,30);checkAt=t;
   if(id===3&&skyEvent){
    if(rare(skyEvent.name)){
-    const item=specials.find(e=>e.name===skyEvent.name);
+    const item=specials.find(e=>e.name===skyEvent.slot);
     item.due=p.rareDue[item.name]=t;save()
    }
    skyEvent=null
@@ -300,29 +447,31 @@ function updateEvents(){
  // 雨の街では通常の空イベントを再抽選し、特別演出は次の晴れた空まで保留。
  if(id===3)for(const item of aerial)if(item.due<=t)resetDue(item,t);
  const special=id!==3&&t>=specialReady?nextDueEvent(specials,t):null;
- const waiting=special&&remaining>=special.hi;
- if(id!==3&&!skyEvent&&t>=skyReady){
+ const waiting=special&&remaining>=Math.max(special.hi,40);
+ if(id!==3&&!skyEvent&&local?.name!=='dog'&&t>=skyReady){
   const item=waiting?special:nextDueEvent(aerial,t);
   if(item&&(!waiting||!local)&&remaining>=item.hi){
-   const name=item.name,end=t+between(item.lo,item.hi);
-   skyEvent={name,start:t,end};skyReady=end+between(12,22);
+   const name=skyChoice(item,id),end=t+(name==="aurora"?between(30,40):between(item.lo,item.hi));
+   skyEvent={name,slot:item.name,start:t,end};skyReady=end+between(16,26);
    resetDue(item,t);
    if(waiting){
     specialReady=end+60;
-    p.rareDue[name]=item.due;save()
+    p.rareDue[item.name]=item.due;save()
    }
    if(Math.random()<(waiting ? .68 : .24))pause(3,between(4,8))
   }
  }
  if(!local&&!waiting&&!(skyEvent&&rare(skyEvent.name))&&t>=localDue&&remaining>0){
-  const names=localNames[id],name=names[Math.floor(Math.random()*names.length)];
-  const [min,max,duration]=groundTiming[name];
-  if(remaining>=duration){
+  const name=pickLocal(id,t,remaining);
+  if(name){
+   const [min,max,duration]=groundTiming[name];
+   lastLocal[id]=name;
+   if(name==='dog')dogDue=t+between(330,540);
    local={name,start:t,end:t+duration};localDue=local.end+between(min,max);
-   if(Math.random()<.25)pause(name==='boat'?5:name==='birds'||name==='probe'?3:2,between(4,8))
+   if(name!=='dog'&&Math.random()<.25)pause(name==='boat'?5:name==='birds'||name==='probe'?3:2,between(4,8))
   }
  }
- if(t<until+18)return;
+ if(local?.name==='dog'||t<until+22)return;
  const action=nextDueEvent(habits,t);
  if(!action)return;
  resetDue(action,t);
@@ -357,6 +506,7 @@ function skies(id){
  layer(id===5?'space':'sky',Math.floor(p.walk*5),Y,()=>skyDetails(id===5));
  if(!skyEvent)return;
  const {name,start,end}=skyEvent,q=(p.walk-start)/(end-start),x=mix(W+110,-110,q),y=Y*(.22+.12*q);
+ newSky(name,q,x,y);
  if(name==='star')meteor(q,1);
  if(name==='shower')for(let j=0;j<21;j++)meteor((q-j*.042)*8,j);
  if(name==='plane'){
@@ -373,6 +523,7 @@ function skies(id){
 function traffic(){
  if(!local)return;
  const {name,start,end}=local,q=(p.walk-start)/(end-start),x=mix(-130,W+130,q);
+ newLocal(name,q,x);
  if(name==='car'){
  rect(x,Y-11,27,6,'#130924');rect(x+5,Y-14,14,3,'#6ae3f4');rect(x-16,Y-9,17,2,'#ff338b');rect(x+24,Y-10,4,2,'#fffbbc')
  }
@@ -516,6 +667,8 @@ function scene(){
 function traveler(){
  const ground=foot+(W>H?8:0);
  let x=Math.round(W*(W<H?.3:.18)),frame=pose();
+ if(local?.name==='dog')companion(x,ground);
+ if(local?.name==='bird'||local?.name==='butterfly')littleVisitor(x,ground);
  g.fillStyle='#050019ce';g.beginPath();g.ellipse(x,ground+1,17,3,0,0,tau);g.fill();
  if(sprite.naturalWidth){
  g.save();g.translate(x,ground);if(frame!==5)g.scale(-1,1);
