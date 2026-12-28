@@ -27,7 +27,7 @@ small{color:#88e8ed}
 </style>
 <button id="view" aria-label="風景をタップして設定を開く"><canvas></canvas><time id="time"></time></button>
 <dialog id="panel">
-<header>CHILL WALK 2.5.0 <button id="closePanel" aria-label="閉じる">✕</button></header>
+<header>CHILL WALK 2.5.1 <button id="closePanel" aria-label="閉じる">✕</button></header>
 <label>旅先<select id="world"><option>自動・ランダム（10分）</option><option>ネオン平原</option><option>海岸</option><option>未来都市</option><option>雨の街</option><option>電子砂漠</option><option>臨海工業地帯</option></select></label>
 <label>空<select id="sky"><option>現実の時刻</option><option>永遠の夕暮れ</option><option>真夜中</option><option>ドリーム</option></select></label>
 <label>時計<select id="clock"><option>標準</option><option>大きく</option><option>小さく</option><option>非表示</option></select></label>
@@ -249,7 +249,7 @@ startTrip(p.lastArea??(p.journey>0?Math.floor(p.journey/1200)%6:undefined));
 const between=(a,b)=>a+Math.random()*(b-a);
 // 秒単位。空と自主行動は開始から、地上イベントは終了から数える。
 const groundTiming={car:[30,75,9],boat:[60,120,55],birds:[45,100,21],train:[45,100,14],tanker:[45,100,38]};
-const rare=name=>['ship','shower','whale','aurora'].includes(name);
+const rare=name=>['ship','shower','whale','aurora','rail'].includes(name);
 p.rareDue=p.rareDue||{};
 function plan(name,min,max,lo,hi){
  const saved=rare(name)?p.rareDue[name]:undefined;
@@ -351,6 +351,7 @@ function pickLocal(id,t,remaining){
 function skyChoice(item,id){
  const base=item.name;
  if(rare(base)){
+  if(base==='ship'&&id!==3&&(hour>=17||hour<5)&&Math.random()<.4)return 'rail';
   if(Math.random()<.5){
    if(base==='ship'&&[1,4].includes(id))return 'whale';
    if(base==='shower'&&[0,1,4].includes(id)&&(hour>=19||hour<5))return 'aurora'
@@ -364,11 +365,73 @@ function skyChoice(item,id){
  if([0,1,4].includes(id))list.push('balloon');
  return list[Math.floor(Math.random()*list.length)]
 }
+// 銀河鉄道。画面右から左へ、各車両を同じ軌道の接線に沿わせる。
+function starRail(q){
+ const scale=Math.min(1.18,W/365);
+ const head=mix(W+68*scale,-298*scale,q);
+ const altitude=x=>Y*((H>W?.36:.30)+.20*x/W+.022*Math.sin(4*x/W));
+ const tangent=x=>Math.atan(Y/W*(.20+.088*Math.cos(4*x/W)));
+ const fade=g.globalAlpha;
+ // 列車の前方で点灯し、最後尾の通過後に消える光のレール
+ for(let i=-6;i<46;i++){
+  const x=head+i*9*scale,b=x+9*scale;
+  if(b<0||x>W)continue;
+  g.globalAlpha=fade*clamp((i+6)/6)*clamp((45-i)/14);
+  const y=altitude(x),z=altitude(b);
+  line(x,y,b,z,'#64f7ff',1.1);
+  line(x,y+3,b,z+3,'#e76fff',.8);
+  line(x-1,y-1,x+1,y+4,'#cbcaff',.8)
+ }
+ for(let j=0;j<44;j++){
+  const a=(q*4+rand(j))%1,x=head+scale*(235+124*a);
+  g.globalAlpha=fade*(1-a);
+  const y=altitude(x)+a*(rand(j+62)-.4)*56;
+  rect(x,y,1,1,j%2?'#fff6ad':'#86faff');
+  if(j%7===0)rect(x-1,y,3,1,'#ffe299')
+ }
+ g.globalAlpha=fade;
+ for(let i=5;i>=0;i--){
+  const x=head+i*46*scale;
+  if(x<-32||x>W+75)continue;
+  g.save();g.translate(x,altitude(x));g.rotate(tangent(x));g.scale(scale,scale);
+  const ink='#100f30',trim='#91faff';
+  rect(-23,-5,46,2,ink);
+  if(i){
+   rect(-21,-17,42,14,ink);rect(-20,-18,40,1,trim);
+   rect(-21,-7,42,1,'#ff73b7');rect(-21,-5,42,1,'#8266ed');
+   for(let j=0;j<7;j++){
+    const u=-18+5.5*j;
+    rect(u,-14,4,5,rand(i*10+j)>.25?'#ffdc8d':'#ff936a');
+    rect(u,-14,4,1,'#fff6cc')
+   }
+   if(i===5){rect(20,-10,2,3,'#ff4468');glow(21,-9,7,'#ff518488')}
+  }else{
+   rect(-20,-15,30,11,ink);rect(-19,-16,29,1,trim);
+   rect(-16,-23,6,9,ink);rect(-18,-24,10,2,'#ffb679');
+   rect(-5,-19,6,4,ink);rect(6,-23,15,18,ink);rect(4,-24,18,2,trim);
+   rect(9,-20,4,6,'#ffca75');rect(15,-20,3,6,'#ffe7a4');
+   rect(-21,-8,42,1,'#ff71ab');rect(-22,-13,3,4,'#fffbc1');
+   poly([[-21,-12],[-75,-19],[-75,-6],[-21,-10]],'#fff1ab21');
+   glow(-21,-11,15,'#ffdfa5cf');
+   for(let j=0;j<14;j++){
+    const r=(q*9+j/14)%1;
+    g.globalAlpha=fade*(1-r)*.6;
+    disc(-13+53*r,-26-17*r+2*Math.sin(r*8),1+4*r,'#c7bcff')
+   }
+   g.globalAlpha=fade
+  }
+  for(const u of (i?[-17,-11,11,17]:[-15,-6,3,15])){
+   disc(u,-3,3,ink);disc(u,-3,1.5,'#ffbd80')
+  }
+  g.restore()
+ }
+}
 function newSky(name,q,x,y){
  if(['star','sat','plane','shower','ship'].includes(name))return;
  const t=p.walk;
  g.save();g.globalAlpha=clamp(8*Math.min(q,1-q));
- if(name==='aurora'){
+ if(name==='rail')starRail(q);
+ else if(name==='aurora'){
   layer('aurora',Math.floor(t*6),Y,()=>{
   const phase=Math.floor(t*6)/6;
   for(let u=0;u<W;u+=8){
