@@ -27,7 +27,7 @@ small{color:#88e8ed}
 </style>
 <button id="view" aria-label="風景をタップして設定を開く"><canvas></canvas><time id="time"></time></button>
 <dialog id="panel">
-<header>CHILL WALK 2.5.1 <button id="closePanel" aria-label="閉じる">✕</button></header>
+<header>CHILL WALK 2.6.0 <button id="closePanel" aria-label="閉じる">✕</button></header>
 <label>旅先<select id="world"><option>自動・ランダム（10分）</option><option>ネオン平原</option><option>海岸</option><option>未来都市</option><option>雨の街</option><option>電子砂漠</option><option>臨海工業地帯</option></select></label>
 <label>空<select id="sky"><option>現実の時刻</option><option>永遠の夕暮れ</option><option>真夜中</option><option>ドリーム</option></select></label>
 <label>時計<select id="clock"><option>標準</option><option>大きく</option><option>小さく</option><option>非表示</option></select></label>
@@ -96,11 +96,19 @@ function galaxy(){
  }
 }
 function stripedSun(id,c){
- const x=W/2,r=Math.min(105,W*.29,H*.27)*(id===4?1.25:1);
+ const x=W/2,r=Math.min(105,W*.29,H*.27)*[1,1.10,.85,0,1.25,1.05][id];
  const rise=clamp((hour-4.5)/3)*clamp((19.5-hour)/3);
- const y=Y-r*(rise*(.84+.32*Math.cos((hour-12)*tau/24))-.14*(1-rise));
- glow(x,y,r*1.85,c[5]+'94');
- const sun=grad(y-r,y+r,id===4&&hour>=16?['#ffb771','#ff193b','#ca0752']:[c[4],c[5]]);
+ const arc=rise*(.84+.32*Math.cos((hour-12)*tau/24))-.14*(1-rise);
+ const y=Y-r*(id===5 ? .73*arc+.09:id===2?arc+.25:arc);
+ const evening=clamp((hour-14)/3);
+ const tint=(a,b)=>'#'+a.match(/../g).map((v,i)=>Math.round(mix(parseInt(v,16),parseInt(b.slice(i*2,i*2+2),16),evening)).toString(16).padStart(2,'0')).join('');
+ let colors=[c[4],c[5]];
+ if(id===1)colors=['#fff6bf','#ffae9e','#ff5198'];
+ if(id===2)colors=[tint('fffdee','ffec86'),tint('ffe994','ff326f')];
+ if(id===4&&hour>=16)colors=['#ffb771','#ff193b','#ca0752'];
+ if(id===5)colors=[tint('fff9d7','ffab54'),tint('ffdf98','ff452f'),tint('ff9668','aa124d')];
+ glow(x,y,r*1.85,colors[colors.length-1]+'94');
+ const sun=grad(y-r,y+r,colors);
  for(let j=-Math.floor(r);j<r;j++){
   const q=j/r;
   if(q>-.38 && (j+Math.floor(r*1.38))%Math.ceil(r*.136)<(q+.43)*r*.076)continue;
@@ -122,17 +130,20 @@ function paintSky(id){
   rect(u,v,1,1,i%3?'#fff9':'#94ffffbb');
   if(i%23===0){rect(u-2,v,5,1,'#fff8');rect(u,v-2,1,5,'#fff8');glow(u,v,7,'#ffcfff66')}
  }
+ if(sun){g.globalAlpha=sun;stripedSun(id,c);g.globalAlpha=1}
  if(id===2){
  g.globalAlpha=1-daylight(hour);
  glow(W*.31,Y-62,170,'#2199ff78');glow(W*.73,Y-50,164,'#ff39bb95');
- moon(W*.31,Y*.37,18,true);g.globalAlpha=1
+ g.globalAlpha=1-sun;moon(W*.31,Y*.37,18,true);g.globalAlpha=1
  }else if(id===5){
+ g.globalAlpha=sun;
+ rect(0,Y-185,W,185,grad(Y-185,Y,['#ffcea000','#ffc19530','#ff955377']));
+ for(let i=0;i<18;i++)rect(rand(i+17)*W-60,Y-145+rand(i)*96,75+rand(i+32)*130,1+i%3,'#ffdcc322');
  g.globalAlpha=1-daylight(hour);
  glow(W*.42,Y-83,196,'#ff722f90');glow(W*.82,Y-60,125,'#15e5ff70');
  g.globalAlpha=1
  }
  else{
- if(sun){g.globalAlpha=sun;stripedSun(id,c)}
  if(night){
  g.globalAlpha=night;
  if(id===4)disc(W*.56,Y*.43,37,grad(Y*.43-37,Y*.43+37,['#ff8f86','#83377e','#190d41']));
@@ -168,6 +179,11 @@ function clouds(){
  disc(x+i*20-drift,y-r*.69,r,k===0?'#142641':k===1?'#182e49':'#203b56')
  }
  }}
+ rect(0,0,W,Y*.56,grad(0,Y*.56,['#050b2380','#13253f44','#488b9a00']));
+ for(let i=0;i<14;i++){
+  const x=(rand(i)*W+t*2)%(W+220)-110;
+  glow(x,Y*(.36+.14*rand(i+51)),92,'#6297b220')
+ }
  const q=p.walk%323;
  if(q>175&&q<179&&fps()&& !matchMedia('(prefers-reduced-motion: reduce)').matches){
  g.globalAlpha=.38*Math.sin((q-175)*Math.PI/4);glow(W*.34,Y*.46,125,'#b1efffa0');g.globalAlpha=1
@@ -186,15 +202,53 @@ function mountains(s,h,c,edge){
  poly([[x,a],[x+20,a+10*edge],[x+29,a+7*edge],[x+50,m],[x+29,a+11*edge],[x+19,a+13*edge]],'#ff76ce42')
  })
 }
+// 都市の遠景は二層。雨の街でも建物の配置を共有する。
+function distantCity(rain){
+ for(let k=0;k<2;k++){
+  const speed=k ? .135 : .065,pitch=k?19:13;
+  layer('towers'+rain+k,Math.round(p.distance*speed),168,()=>{
+   const ink=rain?['#28405c','#253355'][k]:['#412663','#291649'][k];
+   g.globalAlpha=rain ? .46 : .44;
+   tiles(pitch,speed,(x,i)=>{
+    const h=33+Math.floor((k?60:82)*rand(i+88*k)**1.5);
+    rect(x,Y-h,pitch-1,h,ink);
+    if(i%3===0)rect(x+4,Y-h-5,6,5,ink);
+    if(i%5===0)rect(x+6,Y-h-14,1,14,ink)
+   });
+   if(k===0)tiles(413,speed,x=>{
+    const a=x+95;
+    for(let d of [-1,1])line(a,Y-132,a+d*14,Y-40,ink,2);
+    rect(a-2,Y-141,4,86,ink);rect(a-9,Y-116,18,6,ink);
+    rect(a,Y-159,1,22,ink);rect(a,Y-160,2,2,'#ff8b99')
+   })
+  })
+ }
+ if(rain)rect(0,Y-153,W,153,grad(Y-153,Y,['#a7dbed00','#89bdd140','#7ea6c081']))
+}
 function city(scale,day){
+ const height=i=>Math.round((22+rand(i+44)**2*98)*scale);
  tiles(26,.24,(x,i)=>{
- let h=Math.round((22+rand(i+44)**2*98)*scale),y=Y-h;
- rect(x,y,25,h,'#170e39');
- g.globalAlpha=day;
- rect(x,y,24,h,'#36437c');rect(x+2,y,6,h,'#5174ad');rect(x+8,y,1,h,'#8dd4ec');
- g.globalAlpha=1;rect(x+1,y,1,h,'#bc45c5');rect(x+5,y-5,13,5,'#170e39');
- if(h>48){rect(x+10,y-20,1,20,'#231041');rect(x+10,y-20,2,2,'#ff5793')}
- for(let j=5;j<h;j+=5)for(let k=4;k<23;k+=5)if(rand(j*i+k+17*j)>.62+.32*day)rect(x+k,y+j,2,2,k%2?'#4adbee':'#fe79ab')
+  const h=height(i),y=Y-h,kind=Math.floor(rand(i+621)*4);
+  const ink='#160d34',edge=i%2?'#ff58bc':'#58e8ff';
+  rect(x,y,25,h,ink);
+  if(kind===1)poly([[x,y],[x+25,y-12],[x+25,y+1],[x,y+1]],ink);
+  else if(kind===2){rect(x+3,y-6,19,6,ink);rect(x+6,y-10,13,4,ink)}
+  else rect(x+5,y-5,13,5,ink);
+  g.globalAlpha=day;
+  rect(x,y,24,h,'#36437c');rect(x+2,y,6,h,'#5174ad');rect(x+8,y,1,h,'#8dd4ec');
+  if(kind===1)poly([[x+1,y+3],[x+24,y+3],[x+1,y+24]],'#91dfff66');
+  g.globalAlpha=1;
+  rect(x+1,y,1,h,'#bc45c5');
+  if(kind===1)line(x,y,x+24,y-12,edge);
+  if(kind===3)rect(x+23,y,1,h,edge);
+  if(h>48){rect(x+10,y-20,1,20,'#231041');rect(x+10,y-20,2,2,'#ff5793')}
+  for(let j=5;j<h;j+=5)for(let k=4;k<23;k+=5)if(rand(j*i+k+17*j)>.62+.32*day)rect(x+k,y+j,2,2,k%2?'#4adbee':'#fe79ab')
+ });
+ tiles(26,.24,(x,i)=>{
+  const level=Math.min(height(i),height(i+2))-8;
+  if(level>44&&height(i+1)<level-6){
+   rect(x+23,Y-level,32,6,'#24183b');rect(x+23,Y-level+1,32,2,'#72dbf8')
+  }
  })
 }
 function palm(x,h){
@@ -697,6 +751,21 @@ function plains(){
  for(let i=-1;i<2;i++){line(x+i*8-3,Y-30,x+i*8+1,Y-27,'#74faff',2);line(x+i*8+1,Y-27,x+i*8-3,Y-23,'#74faff',2)}
  })
 }
+function reflection(depth,strength,coast){
+ if(!strength)return;
+ const t=Math.floor(p.walk*4)/4,w=coast?86:53;
+ g.globalAlpha=strength;
+ const band=g.createLinearGradient(W/2-w,0,W/2+w,0);
+ band.addColorStop(0,'#ff995500');band.addColorStop(.5,'#ffc58066');band.addColorStop(1,'#ff995500');
+ rect(W/2-w,Y-depth,2*w,depth,band);
+ for(let i=0;i<52;i++){
+  const z=rand(i+93),len=4+rand(i+8)*22;
+  const x=W/2+(rand(i)-.5)*w*(1.55-z)+Math.sin(i+t*1.6)*4;
+  g.globalAlpha=strength*(.75-.42*z);
+  rect(x-len/2,Y-depth+1+z*(depth-3),len,1,i%3?'#ffb066':'#fff1a9')
+ }
+ g.globalAlpha=1
+}
 function sea(){
  const {sun,night}=light(hour);
  rect(0,Y-31,W,31,grad(Y-31,Y,['#305184','#18143b']));
@@ -708,10 +777,12 @@ function sea(){
  g.globalAlpha=sun+night*.8;
  for(let i=0;i<65;i++)rect(W/2+(rand(i)-.5)*100+Math.sin(i+k*.3)*5,Y-30+rand(i+55)*28,rand(i+2)*25,1,sun?'#ffbc8299':'#a5efffa8');
  g.globalAlpha=1;
+ reflection(31,sun,true);
  tiles(275,.64,(x,i)=>palm(x+20,100+rand(i)*40))
 }
 function skyline(id){
- const day=id===3?0:Math.round(daylight(hour)*24)/24;
+ distantCity(id===3);
+ const day=id===3?0:Math.round(daylight(hour)*(1-.72*clamp((hour-15)/2))*24)/24;
  layer('city'+id,Math.round(p.distance*.24)*32+Math.round(day*24),150,()=>city(1,day));
  tiles(26,.24,(x,i)=>{
  let h=Math.round(22+rand(i+44)**2*98);
@@ -796,6 +867,7 @@ function refinery(day){
 function industrial(){
  const day=daylight(hour),t=Math.floor(p.walk*5)/5;
  layer('plant',Math.round(p.distance*.22)*2+(day>.5?1:0),178,()=>refinery(day));
+ reflection(34,light(hour).sun,false);
  tiles(276,.22,(x,i)=>{
   const y=Y-34-91-Math.round(rand(i)*40);
   for(let j=0;j<10;j++){
@@ -809,7 +881,7 @@ function industrial(){
    const a=x+14+j*39,c=j%3?'#ffbf64':'#69fcff';
    rect(a,Y-39,3,2,c);
    g.globalAlpha=1-day*.78;
-   glow(a,Y-39,13,c+'97');
+   glow(a,Y-39,16,c+'b2');
    for(let k=0;k<8;k++){
     g.globalAlpha=(1-k/9)*(.9-day*.6);
     rect(a-3+Math.sin(k+j+t*2)*4,Y-32+k*4,3+rand(j+k)*7,1,c)
@@ -820,7 +892,7 @@ function industrial(){
 }
 function landscape(id){
  atmosphere(id);skies(id);
- if(id<4){
+ if(id<2){
  const seaLevel=id===1;
  layer('far'+seaLevel,Math.round(p.distance*.055),86,()=>mountains(.055,65,'#6b237e',seaLevel?.2:1));
  layer('near'+seaLevel,Math.round(p.distance*.13),80,()=>mountains(.13,55,'#311457',seaLevel?.07:1))
