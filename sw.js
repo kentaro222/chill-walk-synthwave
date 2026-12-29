@@ -1,9 +1,24 @@
-const prefix='chill-'+self.registration.scope+'-',name=prefix+'v2.7.3';
+const prefix='chill-'+self.registration.scope+'-',version='2.8.0',name=prefix+'v'+version;
 const files=['index.html','manifest.json','mascot48.png','dog48.png','icon-192.png','icon-512.png'].map(s=>new URL(s,self.registration.scope).href);
-self.oninstall=e=>e.waitUntil(caches.open(name).then(c=>c.addAll(files)).then(()=>self.skipWaiting()));
+// 配信途中の旧HTMLや取得失敗があれば、稼働中の版を維持する。
+self.oninstall=e=>e.waitUntil((async()=>{
+ const cache=await caches.open(name);
+ const html=await fetch(files[0],{cache:'no-store'});
+ if(!html.ok||!(await html.clone().text()).includes('CHILL WALK '+version+' <button'))throw Error('Release not ready');
+ await cache.addAll(files.slice(1).map(url=>new Request(url,{cache:'reload'})));
+ await cache.put(files[0],html);
+ await self.skipWaiting()
+})());
+self.onmessage=e=>{
+ if(e.data==='chill:version')e.source?.postMessage({type:'chill:version',version})
+};
 self.onactivate=e=>e.waitUntil(caches.keys().then(keys=>Promise.all(keys.filter(k=>k.startsWith(prefix)&&k!==name).map(k=>caches.delete(k)))).then(()=>self.clients.claim()));
 self.onfetch=e=>{
  let url=e.request.url;
+ if(e.request.mode==='navigate'){
+  const page=new URL(url);page.search='';page.hash='';
+  if(page.href===self.registration.scope||page.href===files[0])url=files[0]
+ }
  if(url===self.registration.scope)url=files[0];
  // 犬の絵はオンラインなら再検証し、オフラインでは保存済みの画像を使う。
  if(e.request.method==='GET'&&url===new URL('dog48.png',self.registration.scope).href){
