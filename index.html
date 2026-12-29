@@ -21,15 +21,18 @@ dialog::backdrop{background:#10082238}
 header,label{display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:54px}
 header{color:#ff9cd7;letter-spacing:.2em;font:bold 17px monospace}
 label{border-top:1px solid #ffffff16}
-select,dialog button{color:white;background:#292342;border:0;font:inherit;border-radius:10px;padding:10px;min-height:42px}
-input{width:22px;height:22px;accent-color:#fe58ad}
+select,dialog button,#skyTime{color:white;background:#292342;border:0;font:inherit;border-radius:10px;padding:10px;min-height:42px}
+label[hidden]{display:none}
+#skyTime{color-scheme:dark;font-size:16px}
+input[type=checkbox]{width:22px;height:22px;accent-color:#fe58ad}
 small{color:#88e8ed}
 </style>
 <button id="view" aria-label="風景をタップして設定を開く"><canvas></canvas><time id="time"></time></button>
 <dialog id="panel">
-<header>CHILL WALK 2.7.0 <button id="closePanel" aria-label="閉じる">✕</button></header>
+<header>CHILL WALK 2.7.1 <button id="closePanel" aria-label="閉じる">✕</button></header>
 <label>旅先<select id="world"><option>自動・ランダム（10分）</option><option>ネオン平原</option><option>海岸</option><option>未来都市</option><option>雨の街</option><option>電子砂漠</option><option>臨海工業地帯</option></select></label>
-<label>空<select id="sky"><option>現実の時刻</option><option>永遠の夕暮れ</option><option>真夜中</option><option>ドリーム</option></select></label>
+<label>空<select id="sky"><option>現実の時刻</option><option>永遠の夕暮れ</option><option>真夜中</option><option>ドリーム</option><option>永遠の真昼</option><option>時刻を指定</option></select></label>
+<label id="skyTimeRow" hidden>空の時刻<input id="skyTime" type="time" step="60" required value="12:00"></label>
 <label>時計<select id="clock"><option>標準</option><option>大きく</option><option>小さく</option><option>非表示</option></select></label>
 <label>描画<select id="rate"><option>標準 30 fps</option><option>省電力 15 fps</option><option>超省電力 10 fps</option><option>夜間 5 fps</option><option>静止</option><option>滑らか 60 fps</option></select></label>
 <label>時計の位置を5分ごとにずらす<input type="checkbox" id="shift"></label>
@@ -42,7 +45,7 @@ small{color:#88e8ed}
 const $=id=>document.getElementById(id), canvas=document.querySelector('canvas'), ctx=canvas.getContext('2d',{alpha:false});
 const sprite=new Image(), time=$('time'),panel=$('panel'), tau=Math.PI*2;
 let W,H,Y,foot, g=ctx;
-const defaults={world:0,sky:0,clock:0,rate:matchMedia('(prefers-reduced-motion: reduce)').matches?4:0,shift:true,journey:0,walk:0,distance:0};
+const defaults={world:0,sky:0,skyMinutes:720,clock:0,rate:matchMedia('(prefers-reduced-motion: reduce)').matches?4:0,shift:true,journey:0,walk:0,distance:0};
 let p={...defaults};
 try{Object.assign(p,JSON.parse(localStorage.getItem('chill2')))}catch{}
 if(!p.route22){p.journey%=3600;p.route22=true}
@@ -1047,7 +1050,7 @@ function render(){
  const rate=fps(),stamp=performance.now(),dt=last&&rate?Math.min(.5,(stamp-last)/1000):0;
  last=stamp;tickTrip(stamp);
  p.walk+=dt;
- hour=[realHour,17,0,Math.floor(p.walk/3)*3/25%24][p.sky];
+ hour=[realHour,17,0,Math.floor(p.walk/3)*3/25%24,12,p.skyMinutes/60][p.sky];
  if(skyEvent&&!skyAllowed(skyEvent.name)){
   if(until===skyEvent.watchEnd)until=p.walk;
   skyEvent=null;skyReady=p.walk+5
@@ -1074,10 +1077,23 @@ function resize(){
 }
 sprite.onload=render;sprite.src='./mascot48.png';
 window.addEventListener('resize',resize);
+const skyTime=$('skyTime');
+function showSkyTime(){
+ $('skyTimeRow').hidden=p.sky!==5;
+ skyTime.value=String(Math.floor(p.skyMinutes/60)).padStart(2,'0')+':'+String(p.skyMinutes%60).padStart(2,'0')
+}
+showSkyTime();
+skyTime.oninput=()=>{
+ if(!skyTime.value||!skyTime.validity.valid)return;
+ const [h,m]=skyTime.value.split(':').map(Number);
+ p.skyMinutes=h*60+m;save();render()
+};
+skyTime.onfocus=()=>clearTimeout(hide);
+skyTime.onblur=()=>{showSkyTime();arm()};
 let hide;
 function arm(){
  clearTimeout(hide);
- hide=setTimeout(()=>{panel.close()},5000)
+ if(document.activeElement!==skyTime)hide=setTimeout(()=>{panel.close()},5000)
 }
 $('view').onclick=()=>{panel.showModal();arm()};
 $('closePanel').onclick=()=>panel.close();
@@ -1085,7 +1101,7 @@ panel.onpointerdown=panel.onkeydown=panel.onscroll=arm;
 panel.onclick=e=>{const b=panel.getBoundingClientRect();if(e.target===panel && (e.clientX<b.left||e.clientX>b.right||e.clientY<b.top||e.clientY>b.bottom))panel.close()};
 for(const k of ['world','sky','clock','rate','shift']){
  let el=$(k),attr=k==='shift'?'checked':'selectedIndex';el[attr]=p[k];
- el.onchange=()=>{const previous=Math.floor(area());p[k]=el[attr];if(k==="world"){startTrip(previous);visibleFrom=null;local=null;locationId=-1;until=0;if(dog)dog.circle=null}minute=-1;next=last=0;render();el.blur();arm()}
+ el.onchange=()=>{const previous=Math.floor(area());p[k]=el[attr];if(k==="sky")showSkyTime();if(k==="world"){startTrip(previous);visibleFrom=null;local=null;locationId=-1;until=0;if(dog)dog.circle=null}minute=-1;next=last=0;render();el.blur();arm()}
 }
 const awake=$('awake'),statusText=$('statusText');
 let lock,pending=false;
