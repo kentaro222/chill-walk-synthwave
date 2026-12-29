@@ -21,22 +21,25 @@ dialog::backdrop{background:#10082238}
 header,label{display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:54px}
 header{color:#ff9cd7;letter-spacing:.2em;font:bold 17px monospace}
 label{border-top:1px solid #ffffff16}
-select,dialog button,#skyTime{color:white;background:#292342;border:0;font:inherit;border-radius:10px;padding:10px;min-height:42px}
+select,dialog button{color:white;background:#292342;border:0;font:inherit;border-radius:10px;padding:10px;min-height:42px}
 label[hidden]{display:none}
-#skyTime{color-scheme:dark;font-size:16px}
+#shade{position:fixed;inset:0;background:black;opacity:0;pointer-events:none;z-index:10}
+#remaining{font-variant-numeric:tabular-nums;text-align:right;color:#88e8ed;font-size:14px;padding-bottom:6px}
 input[type=checkbox]{width:22px;height:22px;accent-color:#fe58ad}
 small{color:#88e8ed}
 </style>
 <button id="view" aria-label="風景をタップして設定を開く"><canvas></canvas><time id="time"></time></button>
+<div id="shade" aria-hidden="true"></div>
 <dialog id="panel">
-<header>CHILL WALK 2.8.0 <button id="closePanel" aria-label="閉じる">✕</button></header>
+<header>CHILL WALK 2.9.0 <button id="closePanel" aria-label="閉じる">✕</button></header>
 <label>旅先<select id="world"><option>自動・ランダム（10分）</option><option>ネオン平原</option><option>海岸</option><option>未来都市</option><option>雨の街</option><option>電子砂漠</option><option>臨海工業地帯</option></select></label>
-<label>空<select id="sky"><option value="0">現実の時刻</option><option value="4">眠らない太陽</option><option value="1">永遠の夕暮れ</option><option value="2">真夜中</option><option value="3">ドリーム</option><option value="5">時刻を指定</option></select></label>
-<label id="skyTimeRow" hidden>空の時刻<input id="skyTime" type="time" step="60" required value="12:00"></label>
+<label>空<select id="sky"><option value="0">現実の時刻</option><option value="4">眠らない太陽</option><option value="1">永遠の夕暮れ</option><option value="2">真夜中</option><option value="3">ドリーム</option></select></label>
 <label>時計<select id="clock"><option>標準</option><option>大きく</option><option>小さく</option><option>非表示</option></select></label>
-<label>描画<select id="rate"><option>標準 30 fps</option><option>省電力 15 fps</option><option>超省電力 10 fps</option><option>夜間 5 fps</option><option>静止</option><option>滑らか 60 fps</option></select></label>
+<label>描画<select id="rate"><option value="5">滑らか 60 fps</option><option value="0">標準 30 fps</option><option value="1">省電力 15 fps</option><option value="2">超省電力 10 fps</option><option value="3">夜間 5 fps</option></select></label>
 <label>時計の位置を5分ごとにずらす<input type="checkbox" id="shift"></label>
-<label>自動消灯を防ぐ<input type="checkbox" id="awake"></label>
+<label>画面をつけたままにする<input type="checkbox" id="awake" autocomplete="off"></label>
+<label id="sleepRow" hidden>スリープタイマー<select id="sleepMinutes"><option value="0">無制限</option><option value="15">15分</option><option value="30">30分</option><option value="45">45分</option><option value="60">60分</option><option value="90">90分</option><option value="120">120分</option><option value="180">180分</option></select></label>
+<div id="remaining" hidden></div>
 <small id="statusText"></small>
 <button id="full" style="width:100%;margin-top:10px">全画面を切り替え</button>
 </dialog>
@@ -45,11 +48,11 @@ small{color:#88e8ed}
 const $=id=>document.getElementById(id), canvas=document.querySelector('canvas'), ctx=canvas.getContext('2d',{alpha:false});
 const sprite=new Image(), time=$('time'),panel=$('panel'), tau=Math.PI*2;
 let W,H,Y,foot, g=ctx;
-const defaults={world:0,sky:0,skyMinutes:720,clock:0,rate:matchMedia('(prefers-reduced-motion: reduce)').matches?4:0,shift:true,journey:0,walk:0,distance:0};
+const defaults={world:0,sky:0,sleepMinutes:0,clock:0,rate:matchMedia('(prefers-reduced-motion: reduce)').matches?3:0,shift:true,journey:0,walk:0,distance:0};
 let p={...defaults};
 try{Object.assign(p,JSON.parse(localStorage.getItem('chill2')))}catch{}
 // 自動更新だけを同じ旅として扱い、通常の起動・再読み込みでは従来どおり抽選する。
-const build='2.8.0',resumeKey='chill:update:'+location.pathname;
+const build='2.9.0',resumeKey='chill:update:'+location.pathname;
 let resume=null;
 try{
  const snapshot=JSON.parse(sessionStorage.getItem(resumeKey));
@@ -58,6 +61,10 @@ try{
   resume=snapshot;Object.assign(p,snapshot.p)
  }
 }catch{}
+if(![0,1,2,3,4].includes(p.sky))p.sky=0;
+delete p.skyMinutes;
+if(![0,1,2,3,5].includes(p.rate))p.rate=3;
+if(![0,15,30,45,60,90,120,180].includes(p.sleepMinutes))p.sleepMinutes=0;
 if(!p.route22){p.journey%=3600;p.route22=true}
 function save(){try{localStorage.setItem('chill2',JSON.stringify(p))}catch{}}
 const rand=i=>{let x=Math.sin(i*132.41+14)*43758;return x-Math.floor(x)};
@@ -221,7 +228,7 @@ function clouds(){
   glow(x,Y*(.36+.14*rand(i+51)),92,'#6297b220')
  }
  const q=p.walk%323;
- if(q>175&&q<179&&fps()&& !matchMedia('(prefers-reduced-motion: reduce)').matches){
+ if(q>175&&q<179&& !matchMedia('(prefers-reduced-motion: reduce)').matches){
  g.globalAlpha=.38*Math.sin((q-175)*Math.PI/4);glow(W*.34,Y*.46,125,'#b1efffa0');g.globalAlpha=1
  }
 }
@@ -972,7 +979,7 @@ function landscape(id){
 }
 function scene(){
  const id=Math.floor(area()),other=p.world?id:route[1];
- const f=p.world||!fps()?0:clamp((elapsedMs-stopMs+fadeMs)/fadeMs);
+ const f=p.world?0:clamp((elapsedMs-stopMs+fadeMs)/fadeMs);
 
  if(f){
  // 完成した風景同士を合成し、重なる物体の透けを防ぐ
@@ -1041,38 +1048,40 @@ function displayClock(label,m){
  time.style.translate=p.shift?clockOffset(m):'none';
  $('view').ariaLabel=(time.hidden?'':label+'。')+'風景をタップして設定を開く'
 }
-let realHour=0;
+let realHour=0,sleeping=false;
 let timer,raf,next=0,last=0,minute=-1,clockTimer;
 function updateTime(){
  clearTimeout(clockTimer);
- if(document.hidden)return;
+ if(document.hidden||sleeping)return;
  const now=new Date(),m=Math.floor(now.getTime()/60000);
  if(m!==minute){
  realHour=now.getHours()+now.getMinutes()/60;minute=m;displayClock(now.toTimeString().slice(0,5),m);
  save()
  }
- clockTimer=setTimeout(()=>{if(!fps())render();else updateTime()},60030-Date.now()%60000)
+ clockTimer=setTimeout(updateTime,60030-Date.now()%60000)
 }
-const fps=()=>[30,15,10,5,0,60][p.rate];
+const fps=()=>[30,15,10,5,,60][p.rate];
 function render(){
  clearTimeout(timer);cancelAnimationFrame(raf);
- if(document.hidden)return;
- if(minute<0||!fps())updateTime();
+ if(document.hidden||sleeping)return;
+ if(deadline){
+  const left=deadline-Date.now();
+  if(left<=0){endSleepTimer();return}
+  if(left<=30000)$('shade').style.opacity=String(1-left/30000)
+ }
+ if(minute<0)updateTime();
  const rate=fps(),stamp=performance.now(),dt=last&&rate?Math.min(.5,(stamp-last)/1000):0;
  last=stamp;tickTrip(stamp);
  p.walk+=dt;
- hour=[realHour,17,0,Math.floor(p.walk/3)*3/25%24,12,p.skyMinutes/60][p.sky];
+ hour=[realHour,17,0,Math.floor(p.walk/3)*3/25%24,12][p.sky];
  if(skyEvent&&!skyAllowed(skyEvent.name)){
   if(until===skyEvent.watchEnd)until=p.walk;
   skyEvent=null;skyReady=p.walk+5
  }
- if(rate){
  updateEvents();
  if(pose()<2){p.distance+=dt*12*1.5/.7;}
- }
  scene();traveler();
  if(rate===5){rect(0,0,W,H,'#06021c80');time.style.opacity='.55'}else time.style.opacity='1';
- if(!rate){if(!p.world)timer=setTimeout(render,Math.ceil(stopMs-elapsedMs));return}
  const period=1000/rate;
  next=Math.abs(next-stamp)>18?stamp+period:next+period;
  const delay=next-performance.now()-10;
@@ -1088,58 +1097,99 @@ function resize(){
 }
 sprite.onload=render;sprite.src='./mascot48.png';
 window.addEventListener('resize',resize);
-const skyTime=$('skyTime');
-function showSkyTime(){
- $('skyTimeRow').hidden=p.sky!==5;
- skyTime.value=String(Math.floor(p.skyMinutes/60)).padStart(2,'0')+':'+String(p.skyMinutes%60).padStart(2,'0')
-}
-showSkyTime();
-skyTime.oninput=()=>{
- if(!skyTime.value||!skyTime.validity.valid)return;
- const [h,m]=skyTime.value.split(':').map(Number);
- p.skyMinutes=h*60+m;save();render()
-};
-skyTime.onfocus=()=>clearTimeout(hide);
-skyTime.onblur=()=>{showSkyTime();arm()};
 let hide;
 function arm(){
  clearTimeout(hide);
- if(document.activeElement!==skyTime)hide=setTimeout(()=>{panel.close()},5000)
+ if(document.activeElement===sleepSelect)return;
+ hide=setTimeout(()=>{panel.close()},5000)
 }
-$('view').onclick=()=>{panel.showModal();arm()};
+$('view').onclick=()=>{if(sleeping){wakeScene();return}panel.showModal();sleepUI();arm()};
 $('closePanel').onclick=()=>panel.close();
 panel.onpointerdown=panel.onkeydown=panel.onscroll=arm;
 panel.onclick=e=>{const b=panel.getBoundingClientRect();if(e.target===panel && (e.clientX<b.left||e.clientX>b.right||e.clientY<b.top||e.clientY>b.bottom))panel.close()};
 for(const k of ['world','sky','clock','rate','shift']){
  // 空の設定は表示順と独立した固定IDで保存する。
- const el=$(k),attr=k==='shift'?'checked':k==='sky'?'value':'selectedIndex';
+ const el=$(k),attr=k==='shift'?'checked':(k==='sky'||k==='rate')?'value':'selectedIndex';
  el[attr]=p[k];
- el.onchange=()=>{const previous=Math.floor(area());p[k]=k==="sky"?Number(el.value):el[attr];if(k==="sky")showSkyTime();if(k==="world"){startTrip(previous);visibleFrom=null;local=null;locationId=-1;until=0;if(dog)dog.circle=null}minute=-1;next=last=0;render();el.blur();arm()}
+ el.onchange=()=>{const previous=Math.floor(area());p[k]=attr==="value"?Number(el.value):el[attr];if(k==="world"){startTrip(previous);visibleFrom=null;local=null;locationId=-1;until=0;if(dog)dog.circle=null}minute=-1;next=last=0;render();el.blur();arm()}
 }
-const awake=$('awake'),statusText=$('statusText');
+const awake=$('awake'),statusText=$('statusText'),sleepSelect=$('sleepMinutes');
+let deadline=0,sleepTick,lock,pending=false;
+awake.checked=false;
+sleepSelect.value=String(p.sleepMinutes);
 if(resume){
  ({dog,dogDue,rest,until,local,localDue,locationId,skyEvent,skyReady,specialReady}=resume);
  const times=new Map(resume.due||[]);
  for(const item of [...aerial,...habits])if(times.has(item.name))item.due=times.get(item.name);
  awake.checked=!!resume.awake;
+ if(awake.checked)deadline=resume.deadline||0;
  resume=null
 }
-let lock,pending=false;
+// 終了時刻を実時間で保持。非表示中にタイマーが止められても復帰時に再判定する。
+function sleepUI(){
+ clearTimeout(sleepTick);
+ $('sleepRow').hidden=!awake.checked;
+ $('remaining').hidden=!deadline;
+ if(!deadline){
+  $('shade').style.opacity=sleeping?'1':'0';
+  return
+ }
+ const left=deadline-Date.now();
+ if(left<=0){endSleepTimer();return}
+ $('shade').style.opacity=String(clamp(1-left/30000));
+ const seconds=Math.ceil(left/1000);
+ $('remaining').textContent='残り '+Math.floor(seconds/60)+'分'+String(seconds%60).padStart(2,'0')+'秒';
+ const delay=panel.open?Math.min(left,1000):left;
+ sleepTick=setTimeout(sleepUI,delay)
+}
+function startSleepTimer(){
+ deadline=awake.checked&&p.sleepMinutes?Date.now()+p.sleepMinutes*60000:0;
+ sleepUI()
+}
+function endSleepTimer(){
+ sleeping=true;deadline=0;awake.checked=false;
+ suspendTrip();clearTimeout(hide);
+ if(panel.open)panel.close();
+ $('view').ariaLabel='タップして風景に戻る';
+ sleepUI();syncLock()
+}
+function wakeScene(){
+ sleeping=false;minute=-1;next=last=0;visibleFrom=null;
+ sleepUI();render()
+}
+function lockFailed(message){
+ awake.checked=false;deadline=0;statusText.textContent=message;sleepUI()
+}
 async function syncLock(){
- if(!navigator.wakeLock){awake.disabled=true;statusText.textContent='この環境では自動消灯の防止は使えません';return}
+ if(!navigator.wakeLock){
+  awake.disabled=true;lockFailed('この環境では自動消灯の防止は使えません');return
+ }
  if(!awake.checked||document.hidden){
- statusText.textContent='';const old=lock;lock=null;if(old)await old.release().catch(()=>{});return
+  statusText.textContent='';const old=lock;lock=null;
+  if(old)await old.release().catch(()=>{});
+  return
  }
  if(lock||pending)return;
  pending=true;
  try{
- const l=await navigator.wakeLock.request('screen');
- if(!awake.checked||document.hidden){await l.release();return}
- lock=l;statusText.textContent='自動消灯を防いでいます';
- l.addEventListener('release',()=>{if(lock===l){lock=null;statusText.textContent='解除されました。再度オンにしてください';awake.checked=false}})
- }catch{awake.checked=false;statusText.textContent='自動消灯を防止できませんでした'}finally{pending=false}
+  const l=await navigator.wakeLock.request('screen');
+  if(!awake.checked||document.hidden){await l.release();return}
+  lock=l;statusText.textContent='自動消灯を防いでいます';
+  l.addEventListener('release',()=>{
+   if(lock!==l)return;
+   lock=null;
+   if(!document.hidden)lockFailed('解除されました。再度オンにしてください')
+  })
+ }catch{
+  if(awake.checked&&!document.hidden)lockFailed('自動消灯を防止できませんでした')
+ }finally{pending=false}
 }
-awake.onchange=syncLock;
+awake.onchange=()=>{startSleepTimer();syncLock();arm()};
+sleepSelect.onfocus=()=>clearTimeout(hide);
+sleepSelect.onblur=arm;
+sleepSelect.onchange=()=>{
+ p.sleepMinutes=Number(sleepSelect.value);save();startSleepTimer();sleepSelect.blur();arm()
+};
 $('full').hidden=!document.fullscreenEnabled;
 $('full').onclick=()=>{panel.close();if(document.fullscreenElement)document.exitFullscreen();else document.documentElement.requestFullscreen()};
 function suspendTrip(){
@@ -1147,11 +1197,11 @@ function suspendTrip(){
  clearTimeout(timer);clearTimeout(clockTimer);cancelAnimationFrame(raf);save()
 }
 document.onvisibilitychange=()=>{
- last=0;minute=-1;syncLock();
+ last=0;minute=-1;sleepUI();syncLock();
  if(document.hidden)suspendTrip();else render()
 };
-window.onpagehide=suspendTrip;window.onpageshow=()=>{minute=-1;last=0;render()};
-resize();syncLock();
+window.onpagehide=suspendTrip;window.onpageshow=()=>{minute=-1;last=0;sleepUI();syncLock();render()};
+sleepUI();resize();syncLock();
 // オフライン一式を準備済みの Service Worker にだけ更新先を問い合わせる。
 function enableUpdates(){
  const sw=navigator.serviceWorker;
@@ -1160,7 +1210,7 @@ function enableUpdates(){
   try{sw.controller?.postMessage('chill:version')}catch{}
  }
  function applyUpdate(){
-  if(!target||reloading||document.hidden||panel.open||document.fullscreenElement)return;
+  if(!target||reloading||sleeping||deadline||document.hidden||panel.open||document.fullscreenElement)return;
   const key=resumeKey+':attempt';
   try{
    const attempt=JSON.parse(sessionStorage.getItem(key));
@@ -1171,7 +1221,7 @@ function enableUpdates(){
   suspendTrip();
   try{
    sessionStorage.setItem(resumeKey,JSON.stringify({
-    version:target,time:Date.now(),p,route,elapsedMs,awake:awake.checked,
+    version:target,time:Date.now(),p,route,elapsedMs,awake:awake.checked,deadline,
     dog,dogDue,rest,until,local,localDue,locationId,skyEvent,skyReady,specialReady,
     due:[...aerial,...habits].map(item=>[item.name,item.due])
    }))
@@ -1179,7 +1229,7 @@ function enableUpdates(){
   location.reload()
  }
  async function check(){
-  if(document.hidden||busy||reloading)return;
+  if(sleeping||document.hidden||busy||reloading)return;
   busy=true;
   try{
    askVersion();
