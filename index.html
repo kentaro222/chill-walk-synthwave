@@ -29,7 +29,7 @@ small{color:#88e8ed}
 </style>
 <button id="view" aria-label="風景をタップして設定を開く"><canvas></canvas><time id="time"></time></button>
 <dialog id="panel">
-<header>CHILL WALK 2.7.3 <button id="closePanel" aria-label="閉じる">✕</button></header>
+<header>CHILL WALK 2.8.0 <button id="closePanel" aria-label="閉じる">✕</button></header>
 <label>旅先<select id="world"><option>自動・ランダム（10分）</option><option>ネオン平原</option><option>海岸</option><option>未来都市</option><option>雨の街</option><option>電子砂漠</option><option>臨海工業地帯</option></select></label>
 <label>空<select id="sky"><option value="0">現実の時刻</option><option value="4">眠らない太陽</option><option value="1">永遠の夕暮れ</option><option value="2">真夜中</option><option value="3">ドリーム</option><option value="5">時刻を指定</option></select></label>
 <label id="skyTimeRow" hidden>空の時刻<input id="skyTime" type="time" step="60" required value="12:00"></label>
@@ -48,6 +48,16 @@ let W,H,Y,foot, g=ctx;
 const defaults={world:0,sky:0,skyMinutes:720,clock:0,rate:matchMedia('(prefers-reduced-motion: reduce)').matches?4:0,shift:true,journey:0,walk:0,distance:0};
 let p={...defaults};
 try{Object.assign(p,JSON.parse(localStorage.getItem('chill2')))}catch{}
+// 自動更新だけを同じ旅として扱い、通常の起動・再読み込みでは従来どおり抽選する。
+const build='2.8.0',resumeKey='chill:update:'+location.pathname;
+let resume=null;
+try{
+ const snapshot=JSON.parse(sessionStorage.getItem(resumeKey));
+ sessionStorage.removeItem(resumeKey);
+ if(snapshot?.version===build&&Date.now()-snapshot.time<120000&&Array.isArray(snapshot.route)){
+  resume=snapshot;Object.assign(p,snapshot.p)
+ }
+}catch{}
 if(!p.route22){p.journey%=3600;p.route22=true}
 function save(){try{localStorage.setItem('chill2',JSON.stringify(p))}catch{}}
 const rand=i=>{let x=Math.sin(i*132.41+14)*43758;return x-Math.floor(x)};
@@ -329,7 +339,8 @@ function tickTrip(now){
  visibleFrom=document.hidden?null:now
 }
 function area(){return p.world?p.world-1:route[0]+elapsedMs/stopMs}
-startTrip(p.lastArea??(p.journey>0?Math.floor(p.journey/1200)%6:undefined));
+if(resume){route=resume.route;elapsedMs=resume.elapsedMs}
+else startTrip(p.lastArea??(p.journey>0?Math.floor(p.journey/1200)%6:undefined));
 
 const between=(a,b)=>a+Math.random()*(b-a);
 // 秒単位。空と自主行動は開始から、地上イベントは終了から数える。
@@ -1106,6 +1117,13 @@ for(const k of ['world','sky','clock','rate','shift']){
  el.onchange=()=>{const previous=Math.floor(area());p[k]=k==="sky"?Number(el.value):el[attr];if(k==="sky")showSkyTime();if(k==="world"){startTrip(previous);visibleFrom=null;local=null;locationId=-1;until=0;if(dog)dog.circle=null}minute=-1;next=last=0;render();el.blur();arm()}
 }
 const awake=$('awake'),statusText=$('statusText');
+if(resume){
+ ({dog,dogDue,rest,until,local,localDue,locationId,skyEvent,skyReady,specialReady}=resume);
+ const times=new Map(resume.due||[]);
+ for(const item of [...aerial,...habits])if(times.has(item.name))item.due=times.get(item.name);
+ awake.checked=!!resume.awake;
+ resume=null
+}
 let lock,pending=false;
 async function syncLock(){
  if(!navigator.wakeLock){awake.disabled=true;statusText.textContent='この環境では自動消灯の防止は使えません';return}
@@ -1134,6 +1152,59 @@ document.onvisibilitychange=()=>{
 };
 window.onpagehide=suspendTrip;window.onpageshow=()=>{minute=-1;last=0;render()};
 resize();syncLock();
-if(location.protocol!=='file:'&&'serviceWorker' in navigator)navigator.serviceWorker.register('./sw.js').catch(console.warn)
+// オフライン一式を準備済みの Service Worker にだけ更新先を問い合わせる。
+function enableUpdates(){
+ const sw=navigator.serviceWorker;
+ let target='',reloading=false,busy=false,registration;
+ function askVersion(){
+  try{sw.controller?.postMessage('chill:version')}catch{}
+ }
+ function applyUpdate(){
+  if(!target||reloading||document.hidden||panel.open||document.fullscreenElement)return;
+  const key=resumeKey+':attempt';
+  try{
+   const attempt=JSON.parse(sessionStorage.getItem(key));
+   if(attempt?.version===target&&Date.now()-attempt.time<120000)return;
+   sessionStorage.setItem(key,JSON.stringify({version:target,time:Date.now()}))
+  }catch{}
+  reloading=true;
+  suspendTrip();
+  try{
+   sessionStorage.setItem(resumeKey,JSON.stringify({
+    version:target,time:Date.now(),p,route,elapsedMs,awake:awake.checked,
+    dog,dogDue,rest,until,local,localDue,locationId,skyEvent,skyReady,specialReady,
+    due:[...aerial,...habits].map(item=>[item.name,item.due])
+   }))
+  }catch{}
+  location.reload()
+ }
+ async function check(){
+  if(document.hidden||busy||reloading)return;
+  busy=true;
+  try{
+   askVersion();
+   if(!registration)registration=await sw.register('./sw.js',{updateViaCache:'none'});
+   else await registration.update();
+   askVersion()
+  }catch{registration=null}finally{busy=false}
+ }
+ sw.addEventListener('message',e=>{
+  if(e.source!==sw.controller||e.data?.type!=='chill:version')return;
+  const version=e.data.version;
+  if(typeof version!=='string'||!/^\d+\.\d+\.\d+$/.test(version))return;
+  const newer=version.split('.').map((v,i)=>Number(v)-Number(build.split('.')[i])).find(n=>n!==0);
+  target=newer>0?version:'';
+  applyUpdate()
+ });
+ sw.addEventListener('controllerchange',askVersion);
+ panel.addEventListener('close',applyUpdate);
+ document.addEventListener('fullscreenchange',applyUpdate);
+ document.addEventListener('visibilitychange',()=>{if(!document.hidden){applyUpdate();check()}});
+ window.addEventListener('online',check);
+ window.addEventListener('pageshow',e=>{if(e.persisted){reloading=false;check()}});
+ setInterval(check,30*60*1000);
+ check()
+}
+if(location.protocol!=='file:'&&'serviceWorker' in navigator)enableUpdates()
 </script>
 </html>
