@@ -27,7 +27,7 @@ small{color:#88e8ed}
 </style>
 <button id="view" aria-label="風景をタップして設定を開く"><canvas></canvas><time id="time"></time></button>
 <dialog id="panel">
-<header>CHILL WALK 2.6.0 <button id="closePanel" aria-label="閉じる">✕</button></header>
+<header>CHILL WALK 2.6.1 <button id="closePanel" aria-label="閉じる">✕</button></header>
 <label>旅先<select id="world"><option>自動・ランダム（10分）</option><option>ネオン平原</option><option>海岸</option><option>未来都市</option><option>雨の街</option><option>電子砂漠</option><option>臨海工業地帯</option></select></label>
 <label>空<select id="sky"><option>現実の時刻</option><option>永遠の夕暮れ</option><option>真夜中</option><option>ドリーム</option></select></label>
 <label>時計<select id="clock"><option>標準</option><option>大きく</option><option>小さく</option><option>非表示</option></select></label>
@@ -206,9 +206,14 @@ function mountains(s,h,c,edge){
 function distantCity(rain){
  for(let k=0;k<2;k++){
   const speed=k ? .135 : .065,pitch=k?19:13;
-  layer('towers'+rain+k,Math.round(p.distance*speed),168,()=>{
-   const ink=rain?['#28405c','#253355'][k]:['#412663','#291649'][k];
-   g.globalAlpha=rain ? .46 : .44;
+  const stamp=Math.round(p.distance*speed)+'/'+(rain?'rain':hour);
+  layer('towers'+rain+k,stamp,168,()=>{
+   // 遠近感は空の色を混ぜて表現。太陽の縞を透過させない。
+   const base=k?[41,22,73]:[65,38,99];
+   const sky=colors(hour)[2];
+   const ink=rain?['#28405c','#253355'][k]:'rgb('+base.map((v,i)=>
+    Math.round(mix(v,parseInt(sky.slice(1+2*i,3+2*i),16),k ? .24 : .50))).join(',')+')';
+   g.globalAlpha=rain ? .46 : 1;
    tiles(pitch,speed,(x,i)=>{
     const h=33+Math.floor((k?60:82)*rand(i+88*k)**1.5);
     rect(x,Y-h,pitch-1,h,ink);
