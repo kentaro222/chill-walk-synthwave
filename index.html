@@ -31,7 +31,7 @@ small{color:#88e8ed}
 <button id="view" aria-label="風景をタップして設定を開く"><canvas></canvas><time id="time"></time></button>
 <div id="shade" aria-hidden="true"></div>
 <dialog id="panel">
-<header>CHILL WALK 2.9.0 <button id="closePanel" aria-label="閉じる">✕</button></header>
+<header>CHILL WALK 2.9.1 <button id="closePanel" aria-label="閉じる">✕</button></header>
 <label>旅先<select id="world"><option>自動・ランダム（10分）</option><option>ネオン平原</option><option>海岸</option><option>未来都市</option><option>雨の街</option><option>電子砂漠</option><option>臨海工業地帯</option></select></label>
 <label>空<select id="sky"><option value="0">現実の時刻</option><option value="4">眠らない太陽</option><option value="1">永遠の夕暮れ</option><option value="2">真夜中</option><option value="3">ドリーム</option></select></label>
 <label>時計<select id="clock"><option>標準</option><option>大きく</option><option>小さく</option><option>非表示</option></select></label>
@@ -52,7 +52,7 @@ const defaults={world:0,sky:0,sleepMinutes:0,clock:0,rate:matchMedia('(prefers-r
 let p={...defaults};
 try{Object.assign(p,JSON.parse(localStorage.getItem('chill2')))}catch{}
 // 自動更新だけを同じ旅として扱い、通常の起動・再読み込みでは従来どおり抽選する。
-const build='2.9.0',resumeKey='chill:update:'+location.pathname;
+const build='2.9.1',resumeKey='chill:update:'+location.pathname;
 let resume=null;
 try{
  const snapshot=JSON.parse(sessionStorage.getItem(resumeKey));
@@ -403,17 +403,23 @@ function updateDog(t,id){
 function dogFocus(){
  return dog&&(p.walk<dog.join||dog.run||dog.pass!==null)
 }
+const approachTime=8;
+function departureDelay(){return dog.look?2:0}
+function dogWaiting(){
+ return dog&&((p.walk>=dog.start+approachTime&&p.walk<dog.join)||
+              (dog.run&&p.walk<dog.run+departureDelay()))
+}
 function dogFrame(actor){
  const t=p.walk-dog.start,wag=Math.floor(t*3)%2;
  let dx=gap*dog.side,dy=0,right=true,frame=actor<2?Math.floor(p.distance/9)%2:2+wag;
- if(t<14){
+ if(p.walk<dog.join){
   const x=Math.round(W*(W<H?.3:.18));
-  dx=mix(W+23-x,gap,clamp(t/8));right=false;
-  frame=t<8?Math.floor(t*4)%2:2+wag
+  dx=mix(W+23-x,gap,clamp(t/approachTime));right=false;
+  frame=dogWaiting()?2+wag:Math.floor(t*4)%2
  }else if(dog.run){
-  const age=p.walk-dog.run,delay=dog.look?2:0,q=clamp((age-delay)/(9-delay));
+  const age=p.walk-dog.run,delay=departureDelay(),q=clamp((age-delay)/(9-delay));
   const x=Math.round(W*(W<H?.3:.18));
-  dx=mix(gap,W+23-x,q*(.7+.3*q));right=age>=delay;
+  dx=mix(gap,W+23-x,q*(.7+.3*q));right=!dogWaiting();
   frame=right?Math.floor(age*5)%2:2+wag
  }else if(dog.pass!==null){
   const a=Math.PI*clamp((p.walk-dog.pass)/passTime);
@@ -491,16 +497,6 @@ function starRail(q){
  const altitude=x=>Y*((H>W?.36:.30)+.20*x/W+.022*Math.sin(4*x/W));
  const tangent=x=>Math.atan(Y/W*(.20+.088*Math.cos(4*x/W)));
  const fade=g.globalAlpha;
- // 列車の前方で点灯し、最後尾の通過後に消える光のレール
- for(let i=-6;i<46;i++){
-  const x=head+i*9*scale,b=x+9*scale;
-  if(b<0||x>W)continue;
-  g.globalAlpha=fade*clamp((i+6)/6)*clamp((45-i)/14);
-  const y=altitude(x),z=altitude(b);
-  line(x,y,b,z,'#64f7ff',1.1);
-  line(x,y+3,b,z+3,'#e76fff',.8);
-  line(x-1,y-1,x+1,y+4,'#cbcaff',.8)
- }
  for(let j=0;j<44;j++){
   const a=(q*4+rand(j))%1,x=head+scale*(235+124*a);
   g.globalAlpha=fade*(1-a);
@@ -628,9 +624,12 @@ function littleVisitor(x,y){
  const d=clamp((.5-Math.abs(q-.5))*3);
  const u=Math.round(mix(W+10,x+local.offset,d)),v=y-(1-d)*68;
  if(name==='bird'){
-  rect(u-4,v-7,6,6,'#ffe299');rect(u-5,v-6,1,1,'#180639');
-  rect(u-7,v-5,2,1,'#ff6b83');rect(u+1,v-5,5,3,'#fe94cd');
-  if(d<1)line(u,v-4,u+5,v-5+6*Math.sin(t*15),'#fc99d9',2)
+  g.save();g.translate(u,Math.round(v));
+  if(q>2/3)g.scale(-1,1);
+  rect(-4,-7,6,6,'#ffe299');rect(-5,-6,1,1,'#180639');
+  rect(-7,-5,2,1,'#ff6b83');rect(1,-5,5,3,'#fe94cd');
+  if(d<1)line(0,-4,5,-5+6*Math.sin(t*15),'#fc99d9',2);
+  g.restore()
  }else{
   const b=v-27+Math.sin(t*3)*8,w=1+Math.abs(Math.sin(t*9))*4;
   rect(u-w,b-3,w,5,'#70ffee');rect(u+1,b-3,w,5,'#f393ff');rect(u,b,1,4,'#190d38')
@@ -638,7 +637,7 @@ function littleVisitor(x,y){
 }
 
 function pose(){
- if(dog&&p.walk>=dog.start+8&&p.walk<dog.join)return 2;
+ if(dogWaiting())return 2;
  if(p.walk<until)return rest;
  if(birdStop())return 2;
  return Math.floor(p.distance/12)%2
