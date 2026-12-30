@@ -31,7 +31,7 @@ small{color:#88e8ed}
 <button id="view" aria-label="風景をタップして設定を開く"><canvas></canvas><time id="time"></time></button>
 <div id="shade" aria-hidden="true"></div>
 <dialog id="panel">
-<header>CHILL WALK 2.9.1 <button id="closePanel" aria-label="閉じる">✕</button></header>
+<header>CHILL WALK 2.9.2 <button id="closePanel" aria-label="閉じる">✕</button></header>
 <label>旅先<select id="world"><option>自動・ランダム（10分）</option><option>ネオン平原</option><option>海岸</option><option>未来都市</option><option>雨の街</option><option>電子砂漠</option><option>臨海工業地帯</option></select></label>
 <label>空<select id="sky"><option value="0">現実の時刻</option><option value="4">眠らない太陽</option><option value="1">永遠の夕暮れ</option><option value="2">真夜中</option><option value="3">ドリーム</option></select></label>
 <label>時計<select id="clock"><option>標準</option><option>大きく</option><option>小さく</option><option>非表示</option></select></label>
@@ -52,7 +52,7 @@ const defaults={world:0,sky:0,sleepMinutes:0,clock:0,rate:matchMedia('(prefers-r
 let p={...defaults};
 try{Object.assign(p,JSON.parse(localStorage.getItem('chill2')))}catch{}
 // 自動更新だけを同じ旅として扱い、通常の起動・再読み込みでは従来どおり抽選する。
-const build='2.9.1',resumeKey='chill:update:'+location.pathname;
+const build='2.9.2',resumeKey='chill:update:'+location.pathname;
 let resume=null;
 try{
  const snapshot=JSON.parse(sessionStorage.getItem(resumeKey));
@@ -454,7 +454,7 @@ Object.assign(groundTiming,{
 const lastLocal=[];
 function pickLocal(id,t,remaining){
 
- const options=choices[id].filter(n=>n!==lastLocal[id]&&groundTiming[n][2]<=remaining);
+ const options=choices[id].filter(n=>(n!=='bird'||t>=until)&&n!==lastLocal[id]&&groundTiming[n][2]<=remaining);
  return options[Math.floor(Math.random()*options.length)]
 }
 // 抽選枠は共通。昼間は星の枠も使って飛行機などを飛ばす。
@@ -613,24 +613,37 @@ function newLocal(name,q,x){
  }
  g.restore()
 }
-// 着地の前後にも余裕を持たせ、離陸して足元を離れるまで地面を止める。
-function birdStop(){
- if(local?.name!=='bird')return false;
- const q=(p.walk-local.start)/(local.end-local.start);
- return q>=.31&&q<=.69
+function birdFlight(x,y,age,duration,along){
+ const edge=W+12,q=age/duration;
+ let u=mix(edge,-12,q),height=60+36*Math.pow(1-q,2),right=false;
+ if(along){
+  // 6秒で頭上へ、5秒ほど並走し、再び高度を上げて右へ。
+  const turn=x+18;
+  if(age<6){
+   const k=1-age/6;
+   u=mix(turn,edge,k*k);height=60+36*k*k
+  }else{
+   right=true;
+   const k=clamp((age-6)/5),out=clamp((age-11)/(duration-11));
+   u=turn+12*k*k*(3-2*k)+(edge-turn-12)*out*out;
+   height=60+40*out*out
+  }
+ }else if(u<x)height+=26*((x-u)/(x+12))**2;
+ return {u:Math.round(u),v:Math.round(y-height+3*Math.sin(age*3)),right}
 }
 function littleVisitor(x,y){
  const {name,start,end}=local,t=p.walk,q=(t-start)/(end-start);
- const d=clamp((.5-Math.abs(q-.5))*3);
- const u=Math.round(mix(W+10,x+local.offset,d)),v=y-(1-d)*68;
  if(name==='bird'){
-  g.save();g.translate(u,Math.round(v));
-  if(q>2/3)g.scale(-1,1);
+  const {u,v,right}=birdFlight(x,y,t-start,end-start,local.along);
+  g.save();g.translate(u,v);
+  if(right)g.scale(-1,1);
   rect(-4,-7,6,6,'#ffe299');rect(-5,-6,1,1,'#180639');
   rect(-7,-5,2,1,'#ff6b83');rect(1,-5,5,3,'#fe94cd');
-  if(d<1)line(0,-4,5,-5+6*Math.sin(t*15),'#fc99d9',2);
+  line(0,-4,5,-5+6*Math.sin(t*15),'#fc99d9',2);
   g.restore()
  }else{
+  const d=clamp((.5-Math.abs(q-.5))*3);
+  const u=Math.round(mix(W+10,x+local.offset,d)),v=y-(1-d)*68;
   const b=v-27+Math.sin(t*3)*8,w=1+Math.abs(Math.sin(t*9))*4;
   rect(u-w,b-3,w,5,'#70ffee');rect(u+1,b-3,w,5,'#f393ff');rect(u,b,1,4,'#190d38')
  }
@@ -639,11 +652,10 @@ function littleVisitor(x,y){
 function pose(){
  if(dogWaiting())return 2;
  if(p.walk<until)return rest;
- if(birdStop())return 2;
  return Math.floor(p.distance/12)%2
 }
 function pause(frame,seconds){
- if(!dogFocus()&&p.walk>=until+22){
+ if(local?.name!=='bird'&&!dogFocus()&&p.walk>=until+22){
   rest=frame;until=p.walk+seconds;
   if(frame===4&&dog){
    const laps=seconds>=16?2:1;
@@ -708,14 +720,15 @@ function updateEvents(){
    const [min,max,duration]=groundTiming[name];
    lastLocal[id]=name;
    local={name,start:t,end:t+duration,offset:dog?88:42};localDue=local.end+between(min,max);
-   if(Math.random()<.25)pause(name==='boat'||name==='tanker'?5:name==='birds'?3:2,between(4,8))
+   if(name==='bird')local.along=Math.random()<.30;
+   else if(Math.random()<.25)pause(name==='boat'||name==='tanker'?5:name==='birds'?3:2,between(4,8))
   }
  }
  if(skyEvent?.watch){
   if(t>=skyEvent.watch&&t<skyEvent.watchEnd){rest=5;until=skyEvent.watchEnd}
   return
  }
- if(waiting||dogFocus()||t<until+22)return;
+ if(waiting||dogFocus()||local?.name==='bird'||t<until+22)return;
  const action=nextDueEvent(habits,t);
  if(!action)return;
  resetDue(action,t);
