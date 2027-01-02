@@ -1,5 +1,5 @@
-const prefix='chill-'+self.registration.scope+'-',version='2.9.2',name=prefix+'v'+version;
-const files=['index.html','manifest.json','mascot48.png','dog48.png','icon-192.png','icon-512.png'].map(s=>new URL(s,self.registration.scope).href);
+const prefix='chill-'+self.registration.scope+'-',version='2.9.3',name=prefix+'v'+version;
+const files=['index.html','manifest.json','mascot48.png','dog48.png','icon-32.png','icon-192.png?v=293','icon-512.png?v=293'].map(s=>new URL(s,self.registration.scope).href);
 // 配信途中の旧HTMLや取得失敗があれば、稼働中の版を維持する。
 self.oninstall=e=>e.waitUntil((async()=>{
  const cache=await caches.open(name);
